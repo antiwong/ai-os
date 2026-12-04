@@ -32,8 +32,5 @@
         "@HOME@/Documents/personal/Agent"
       ]
     }
-  },
-  "_pending": {
-    "github": "Needs a token. When ready: export GITHUB_PERSONAL_ACCESS_TOKEN (e.g. from `gh auth token`) and add the github MCP server here with env {GITHUB_PERSONAL_ACCESS_TOKEN: ${GITHUB_PERSONAL_ACCESS_TOKEN}}."
   }
 }
