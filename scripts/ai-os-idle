@@ -1,0 +1,16 @@
+#!/bin/bash
+# Start hypridle for this session (autostarted by config/hypr/autostart.lua / autostart.conf).
+# Per-machine idle times: put a full hypridle config at ~/.config/ai-os/hypridle.conf (not in git; start from
+# config/hypr/hypridle.conf) and it is used instead of the repo's. Restart to apply: ai-os-idle restart.
+# Ubuntu's package can run hypridle as the systemd user service hypridle.service; then this does nothing.
+set -u
+CONF="$HOME/.config/ai-os/hypridle.conf"
+args=(); [ -f "$CONF" ] && args=(-c "$CONF")
+case "${1:-start}" in
+  start)   systemctl --user is-active -q hypridle.service 2>/dev/null && exit 0
+           pgrep -x hypridle >/dev/null && exit 0
+           exec hypridle "${args[@]}" ;;
+  restart) pkill -x hypridle; sleep 0.5; setsid -f "$0" start >/dev/null 2>&1 ;;
+  which)   if [ -f "$CONF" ]; then echo "$CONF"; else echo "$HOME/.config/hypr/hypridle.conf"; fi ;;
+  *) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

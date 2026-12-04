@@ -25,11 +25,14 @@ All keys and gestures: [docs/hotkeys.md](docs/hotkeys.md).
 ## Layout
 
 ```
-config/   hypr waybar mako fuzzel swayosd ghostty tmux nvim fish mise mcp sandbox systemd bbl flags themes
+config/   hypr waybar mako fuzzel swayosd ghostty tmux nvim fish mise mcp sandbox systemd flags themes
 scripts/  00-05 numbered setup scripts and the ai-os-* commands
 docs/     ai-os-transformation.md (what was built and why), plan.md, updates.md, sandbox.md,
           local-models.md, hotkeys.md
 ```
+
+The bbl Bible reader, its translation packs, its colour wrapper and the Obsidian Bible plugin live in a
+separate private repo: `git@github.com:antiwong/bbl-niv.git` (cloned at `~/code/bbl-niv`; run its `install.sh`).
 
 `config/` and `scripts/` are symlinked into `~/.config` and `~/.local/bin` by `scripts/05-link-dotfiles.sh`
 (idempotent, `--dry-run` to preview, existing files are kept as `.bak.<timestamp>`). Edit files here, not in `~/.config`.

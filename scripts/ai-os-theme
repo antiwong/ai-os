@@ -62,6 +62,7 @@ else
   echo 'color_theme = "ai-os"' > "$HOME/.config/btop/btop.conf"
 fi
 echo "$theme" > "$GEN/current"
+echo "${c[mode]}" > "$GEN/mode"   # read by bbl's pretty.awk (bbl-niv repo)
 
 # Wallpaper: soft aurora generated from the palette (cached per theme; delete the file to regenerate).
 img="$WALL/$theme.jpg"

@@ -37,7 +37,7 @@ Five layers, each independent enough to fail without taking down the others.
 
 ### Repo layout
 ```
-config/   hypr waybar mako fuzzel swayosd ghostty tmux nvim fish mise mcp sandbox systemd bbl flags themes
+config/   hypr waybar mako fuzzel swayosd ghostty tmux nvim fish mise mcp sandbox systemd flags themes
 scripts/  00-05 numbered setup scripts, plus the ai-os-* commands (theme, update, power, sandbox, ...)
 docs/     this file, plan.md (decisions), updates.md (update + rollback), sandbox.md,
           local-models.md (parked), hotkeys.md (keys, gestures, tmux, nvim)
@@ -116,7 +116,8 @@ docs/     this file, plan.md (decisions), updates.md (update + rollback), sandbo
 4. `scripts/05-link-dotfiles.sh`, then `ai-os-theme catppuccin-mocha` and `mise install`.
 5. `ai-os-mcp claude` to restore MCP servers; `systemctl --user enable --now podman.socket`; `ai-os-sandbox build` if you use the sandbox.
 6. Packages used beyond the base install: `podman`, `mise`, `lazygit`, `lazydocker`, `whisper-cpp` (optional), `ollama` + `ollama-vulkan` (optional), `libxcrypt-compat` (only for `bbl`), `inter-font` (optional).
-7. Not in git: the `bbl` binary and Bible packs, browser profiles, Obsidian vaults, git identity, tokens.
+7. Not in this repo: the `bbl` binary, Bible packs, colour filter and Obsidian plugin (they are in the private
+   `antiwong/bbl-niv` repo, installed by its `install.sh`). Not in git at all: browser profiles, Obsidian vaults, git identity, tokens.
 
 ## 7. Known gaps and caveats
 - **Containers**: rootless podman with `DOCKER_HOST` pointing at its user socket; there is no `docker` command (add `podman-docker` if scripts need one).

@@ -55,3 +55,11 @@ screen, a login through the uwsm-managed session. Suspend/resume has not been tr
 
 `scripts/06-manual-checks.sh` walks through these hands-on checks (lock screen, suspend/resume, config check, pull
 request), asks before each one and logs the results to `~/.local/state/ai-os/manual-checks.log`.
+
+## Per-machine idle times
+
+`config/hypr/hypridle.conf` holds the shared defaults (dim 2.5 min, lock 5 min, screens off 5.5 min, suspend
+after 15 min on battery power only). A machine that wants other times keeps a full copy at
+`~/.config/ai-os/hypridle.conf` (not in git); `ai-os-idle`, started by autostart, uses it when present.
+`ai-os-idle restart` applies a change, `ai-os-idle which` shows the file in use. Where Ubuntu's systemd
+`hypridle.service` runs hypridle, `ai-os-idle` does nothing and that service's config applies.

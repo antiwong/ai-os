@@ -3,8 +3,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
     hl.exec_cmd("waybar")
     hl.exec_cmd("hyprpaper -c " .. os.getenv("HOME") .. "/.config/ai-os/theme/hyprpaper.conf")
-    -- Ubuntu's package runs hypridle as a systemd user service: start it here only when that is not active
-    hl.exec_cmd("sh -c 'systemctl --user is-active -q hypridle.service || exec hypridle'")
+    -- hypridle via ai-os-idle: per-machine ~/.config/ai-os/hypridle.conf if present; skipped when systemd runs it
+    hl.exec_cmd("ai-os-idle")
     hl.exec_cmd("ai-os-power watch")
     hl.exec_cmd("mako")
     hl.exec_cmd("swayosd-server")

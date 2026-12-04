@@ -15,7 +15,6 @@ LINKS=(
   "config/fuzzel|$C/fuzzel"
   "config/tmux/tmux.conf|$C/tmux/tmux.conf"
   "config/swayosd/config.toml|$C/swayosd/config.toml"
-  "config/bbl/pretty.awk|$C/bbl/pretty.awk"
   "config/flags/electron.conf|$C/chrome-flags.conf"
   "config/flags/electron.conf|$C/code-flags.conf"
   "config/systemd/user/ollama.service|$C/systemd/user/ollama.service"
