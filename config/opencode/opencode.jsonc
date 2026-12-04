@@ -1,0 +1,53 @@
+// OpenCode (model-agnostic coding agent), linked to ~/.config/opencode/opencode.jsonc by 05-link-dotfiles.sh.
+// Providers:
+//   ollama       local, no key (systemctl --user start ollama); qwen2.5-coder:3b is only good for smoke tests
+//   moovita-qwen Qwen on moovitaws08 over Tailscale (ai-harness router backend), key in $MOOVITA_QWEN_KEY
+//   moovita-glm  GLM on gpuws over Tailscale (LiteLLM), key in $MOOVITA_GLM_KEY
+// Keys come from the environment only; never put them here. Model IDs and limits for the two
+// MooVita endpoints are from the ai-harness docs: check them with GET <baseURL>/models once a key works.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "ollama/qwen2.5-coder",
+  // No OpenCode-hosted models (Zen, incl. the free ones): code must only go to the endpoints below.
+  // The interactive UI picked a free hosted model over "model" on first run (2026-12-05).
+  // The background service also has OPENCODE_DISABLE_FREE_MODELS=1 (opencode service set env).
+  "disabled_providers": ["opencode"],
+  "providers": {
+    "ollama": {
+      "settings": { "baseURL": "http://127.0.0.1:11434/v1" },
+      "models": {
+        "qwen2.5-coder": {
+          "modelID": "qwen2.5-coder:3b",
+          "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
+          "limit": { "context": 32768, "output": 4096 }
+        }
+      }
+    },
+    "moovita-qwen": {
+      "name": "MooVita Qwen (moovitaws08)",
+      "env": ["MOOVITA_QWEN_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "http://100.84.249.101:8000/v1", "apiKey": "{env:MOOVITA_QWEN_KEY}" },
+      "models": {
+        "qwen": {
+          "modelID": "qwen3.8-27b",
+          "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
+          "limit": { "context": 69096, "output": 4096 }
+        }
+      }
+    },
+    "moovita-glm": {
+      "name": "MooVita GLM (gpuws)",
+      "env": ["MOOVITA_GLM_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "http://100.93.211.98:8002/v1", "apiKey": "{env:MOOVITA_GLM_KEY}" },
+      "models": {
+        "glm": {
+          "modelID": "glm-4.5-air",
+          "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
+          "limit": { "context": 65536, "output": 8192 }
+        }
+      }
+    }
+  }
+}
