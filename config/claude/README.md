@@ -55,5 +55,6 @@ whose title ends in ` · agents-<repo>` (tmux `set-titles-string`), or opens one
 
 Other agents: `FLEET_AGENT=opencode ai-os-fleet <id>` starts OpenCode instead (its configured
 default model, `/models` to switch; ⚙/⏳/✅ state and notifications are Claude-only).
-OpenCode config: `config/opencode/opencode.jsonc` (ollama, MooVita Qwen on ws08, MooVita GLM on gpuws;
+OpenCode config: `config/opencode/opencode.jsonc` (default: the MooVita gateway on joma-worker3 that pi uses,
+key read from `~/.pi/agent/gateway.key`; local ollama for smoke tests;
 OpenCode-hosted models disabled).
