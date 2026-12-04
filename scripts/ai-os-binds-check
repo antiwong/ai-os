@@ -4,7 +4,7 @@
 # binds.lua is run under a stub `hl` with a plain lua interpreter (no Hyprland needed), so loops are expanded.
 import os, re, shutil, subprocess, sys
 
-HYPR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'config', 'hypr')
+HYPR = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'config', 'hypr')
 MODS = {'SUPER', 'SHIFT', 'CTRL', 'CONTROL', 'ALT', 'MOD4', 'MOD1'}
 CANON = {'CONTROL': 'CTRL', 'MOD4': 'SUPER', 'MOD1': 'ALT'}
 
