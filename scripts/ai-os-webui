@@ -1,0 +1,38 @@
+#!/bin/bash
+# Open WebUI on http://127.0.0.1:3000, chatting with the MooVita models through pi's gateway.
+#   ai-os-webui install   make the key secret, link the quadlet, pull the image, start + enable the service
+#   ai-os-webui key       refresh the secret from ~/.pi/agent/gateway.key (after the key changes), restart
+#   ai-os-webui open      open it in the browser (starts the service if needed)
+#   ai-os-webui status    service state and a health check
+#   ai-os-webui stop|start|logs
+# Quadlet: config/containers/open-webui.container. Data: podman volume open-webui.
+set -eu
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+URL=http://127.0.0.1:3000
+KEY="$HOME/.pi/agent/gateway.key"
+UNIT=open-webui.service
+
+secret() {
+  [ -s "$KEY" ] || { echo "no gateway key at $KEY (set up pi first)" >&2; exit 1; }
+  tr -d '\n' <"$KEY" | podman secret create --replace moovita-gateway-key - >/dev/null
+  echo "secret moovita-gateway-key updated from $KEY"
+}
+healthy() { curl -sf -m 3 "$URL/health" >/dev/null; }
+wait_up() { for _ in $(seq 1 90); do healthy && return 0; sleep 2; done; return 1; }
+
+case "${1:-status}" in
+  install)
+    secret
+    mkdir -p "$HOME/.config/containers/systemd"
+    ln -sfn "$ROOT/config/containers/open-webui.container" "$HOME/.config/containers/systemd/open-webui.container"
+    systemctl --user daemon-reload
+    podman pull "$(sed -n 's/^Image=//p' "$ROOT/config/containers/open-webui.container")"
+    systemctl --user start "$UNIT"      # quadlet units are enabled by their [Install] section
+    wait_up && echo "up: $URL" || { echo "not healthy yet; see: ai-os-webui logs" >&2; exit 1; } ;;
+  key)    secret; systemctl --user restart "$UNIT"; wait_up && echo "restarted: $URL" ;;
+  open)   healthy || { systemctl --user start "$UNIT"; wait_up; }; xdg-open "$URL" >/dev/null 2>&1 & ;;
+  status) systemctl --user --no-pager status "$UNIT" | head -5; healthy && echo "health: ok ($URL)" || echo "health: down" ;;
+  stop|start) systemctl --user "$1" "$UNIT" ;;
+  logs)   journalctl --user -u "$UNIT" -n 50 --no-pager ;;
+  *) sed -n '2,8p' "$0"; exit 1 ;;
+esac

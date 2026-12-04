@@ -1,0 +1,32 @@
+# Open WebUI: browser chat with the MooVita models (rootless podman quadlet, user service).
+# Linked to ~/.config/containers/systemd/ by 05-link-dotfiles.sh; set up with `ai-os-webui install`.
+# Models come only from the LiteLLM gateway pi uses (joma-worker3:4000); the key is the podman secret
+# moovita-gateway-key, made from ~/.pi/agent/gateway.key by ai-os-webui (never stored in this repo).
+[Unit]
+Description=Open WebUI (MooVita models)
+After=network-online.target
+
+[Container]
+Image=ghcr.io/open-webui/open-webui:v0.13.5-slim
+ContainerName=open-webui
+# localhost only
+PublishPort=127.0.0.1:3000:8080
+Volume=open-webui:/app/backend/data
+# inside the container the LAN DNS answers with the office address; use the Tailscale one, as the host does
+AddHost=joma-worker3:100.82.47.31
+Environment=OPENAI_API_BASE_URL=http://joma-worker3:4000/v1
+Secret=moovita-gateway-key,type=env,target=OPENAI_API_KEY
+Environment=ENABLE_OLLAMA_API=false
+# single user on localhost: no login
+Environment=WEBUI_AUTH=False
+# no update checks, model downloads or telemetry
+Environment=OFFLINE_MODE=true
+Environment=ANONYMIZED_TELEMETRY=false
+Environment=DO_NOT_TRACK=true
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

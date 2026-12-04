@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Chat (MooVita models)
+GenericName=Open WebUI
+Comment=Browser chat with GLM / Qwen through the joma-worker3 gateway
+Keywords=chat;ai;llm;webui;glm;qwen;
+Exec=ai-os-webui open
+Icon=internet-chat
+Terminal=false
+Categories=Network;Chat;

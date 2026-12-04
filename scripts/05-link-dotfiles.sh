@@ -22,6 +22,8 @@ LINKS=(
   "config/systemd/user/ollama.service|$C/systemd/user/ollama.service"
   "config/mise/config.toml|$C/mise/config.toml"
   "config/applications/ai-os-display.desktop|$HOME/.local/share/applications/ai-os-display.desktop"
+  "config/applications/ai-os-webui.desktop|$HOME/.local/share/applications/ai-os-webui.desktop"
+  "config/containers/open-webui.container|$C/containers/systemd/open-webui.container"
   "config/ghostty/config.ghostty|$C/ghostty/config.ghostty"
   "config/ghostty/frame.css|$C/ghostty/frame.css"
   "config/nvim/init.lua|$C/nvim/init.lua"
