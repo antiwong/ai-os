@@ -1,0 +1,74 @@
+#!/bin/bash
+# A fleet of Claude Code sessions, one per bd issue: git worktree + tmux window each (via ai-os-agent).
+#   ai-os-fleet <id>...            start a session per issue (branch bd/<id>), then attach
+#   ai-os-fleet --ready [N]        same for the first N issues of `bd ready` (default 3)
+#   ai-os-fleet -d ...             start without attaching
+#   ai-os-fleet ls                 sessions: state (⚙ working, ⏳ waiting for you, ✅ done), window, Claude's last message
+#   ai-os-fleet peek <id> [N]      last N lines of that session's screen (default 40)
+#   ai-os-fleet send <id> <text>   type text into that session and press Enter
+#   ai-os-fleet attach [id]        attach (or switch) to the fleet, optionally at one session
+#   ai-os-fleet rm <id> [--force]  close the window and remove the worktree (branch is kept)
+# Run inside the repo (or one of its worktrees). Session = agents-<repo>, shared with ai-os-agent.
+# Extra claude flags: CLAUDE_FLEET_ARGS="--model opus" ai-os-fleet ...
+set -eu
+
+common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || { echo "not in a git repo" >&2; exit 1; }
+repo="$(cd "$common/.." && pwd)"
+sess="agents-$(basename "$repo" | tr -c 'A-Za-z0-9\n' '_')"
+win() { printf 'bd-%s' "$1" | tr '/.:' '---'; }          # same naming as ai-os-agent for branch bd/<id>
+target() { tmux has-session -t "$sess" 2>/dev/null || { echo "no fleet session $sess" >&2; exit 1; }
+           tmux list-windows -t "$sess" -F '#W' | grep -qx "$(win "$1")" || { echo "no session for $1 in $sess" >&2; exit 1; }
+           printf '%s:%s' "$sess" "$(win "$1")"; }
+
+attach() { # [window]
+  [ -n "${1:-}" ] && tmux select-window -t "$sess:$1"
+  if [ -n "${TMUX:-}" ]; then tmux switch-client -t "$sess"; else exec tmux attach -t "$sess"; fi
+}
+
+prompt() { # <id>
+  local title; title=$(cd "$repo" && bd show "$1" --json 2>/dev/null | jq -r 'if type=="array" then .[0] else . end | .title // empty')
+  [ -n "$title" ] || { echo "unknown bd issue: $1" >&2; return 1; }
+  printf 'Work on bd issue %s (%s). Start with `bd show %s` and `bd update %s --claim`. ' "$1" "$title" "$1" "$1"
+  printf 'You are in your own git worktree on branch bd/%s; commit there when the work is done and tested, but do not push or merge. ' "$1"
+  printf 'If you need a decision from me, ask and wait.'
+}
+
+start() { # <id>...
+  local id p
+  for id in "$@"; do
+    p=$(prompt "$id") || continue
+    # shellcheck disable=SC2086
+    (cd "$repo" && ai-os-agent -d "bd/$id" claude ${CLAUDE_FLEET_ARGS:-} "$p") | tail -1
+  done
+}
+
+state_of() { tmux show -wqv -t "$1" @claude_state 2>/dev/null; }
+
+case "${1:-}" in
+  ls)
+    tmux has-session -t "$sess" 2>/dev/null || { echo "no fleet session ($sess)"; exit 0; }
+    tmux list-windows -t "$sess" -F '#{window_index}	#W	#{pane_current_path}	#{window_bell_flag}' |
+    while IFS=$'\t' read -r i w path bell; do
+      st=$(state_of "$sess:$i"); [ -n "$st" ] || st="·"; [ "$bell" = 1 ] && st="$st🔔"
+      last=$(tmux capture-pane -p -J -t "$sess:$i" -S -200 | grep '^● ' | tail -1 | cut -c3-72)   # Claude's last message
+      printf '%-3s %-5s %-22s %s\n' "$i" "$st" "$w" "$last"
+    done ;;
+  peek)
+    t=$(target "${2:?id}"); tmux capture-pane -p -J -t "$t" -S "-${3:-40}" ;;
+  send)
+    t=$(target "${2:?id}"); shift 2; [ $# -gt 0 ] || { echo "nothing to send" >&2; exit 1; }
+    tmux send-keys -t "$t" -l -- "$*"; sleep 0.3; tmux send-keys -t "$t" Enter ;;   # Enter apart, or the TUI takes it as a pasted newline
+  attach)
+    if [ -n "${2:-}" ]; then target "$2" >/dev/null; attach "$(win "$2")"; else attach; fi ;;
+  rm)
+    id="${2:?id}"; shift 2; cd "$repo" && exec ai-os-agent --rm "bd/$id" "$@" ;;
+  ""|-h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *)
+    detach=0; [ "$1" = -d ] && { detach=1; shift; }
+    if [ "${1:-}" = --ready ]; then
+      mapfile -t ids < <(cd "$repo" && bd ready --json 2>/dev/null | jq -r '.[] | select(.issue_type != "epic") | .id' | head -n "${2:-3}")
+      [ ${#ids[@]} -gt 0 ] || { echo "bd ready: nothing to start" >&2; exit 1; }
+    else ids=("$@"); fi
+    start "${ids[@]}"
+    [ "$detach" = 1 ] || attach "$(win "${ids[0]}")" ;;
+esac

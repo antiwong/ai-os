@@ -1,10 +1,12 @@
 #!/bin/sh
 # One git worktree + one tmux window per agent.
 #   ai-os-agent <branch> [command...]   create worktree (and branch), open a tmux window, run command (default: claude)
+#   ai-os-agent -d <branch> [command...] same, in the repo's agent session, without attaching (prints session:window)
 #   ai-os-agent --rm <branch> [--force] kill the window and remove the worktree (branch is kept)
 #   ai-os-agent --list                  show worktrees
 # Worktrees live in <repo>.worktrees/<branch with / replaced by ->.
 set -eu
+detach=0; [ "${1:-}" = -d ] && { detach=1; shift; }
 
 top="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "not in a git repo" >&2; exit 1; }
 # Always resolve to the main worktree so nesting never happens.
@@ -27,7 +29,7 @@ case "${1:-}" in
       [ -n "$t" ] && tmux kill-window -t "$t:$(winname "$br")" 2>/dev/null || true
     done
     echo "removed $path (branch $br kept)"; exit ;;
-  ""|-h|--help) sed -n '2,6p' "$0"; exit 1 ;;
+  ""|-h|--help) sed -n '2,7p' "$0"; exit 1 ;;
 esac
 
 br="$1"; shift
@@ -48,7 +50,14 @@ fi
 win="$(winname "$br")"
 # Run argv as-is (no re-quoting), then drop into a shell when the agent exits.
 run() { printf '%s\n' '"$@"; exec "${SHELL:-sh}"'; }
-if [ -n "${TMUX:-}" ]; then
+if [ "$detach" = 1 ]; then
+  if ! tmux has-session -t "$sess" 2>/dev/null; then
+    tmux new-session -d -s "$sess" -n "$win" -c "$path" sh -c "$(run)" _ "$@"
+  elif ! tmux list-windows -t "$sess" -F '#W' | grep -qx "$win"; then
+    tmux new-window -d -t "$sess:" -n "$win" -c "$path" sh -c "$(run)" _ "$@"
+  fi
+  echo "$sess:$win"
+elif [ -n "${TMUX:-}" ]; then
   # Stay in the current session unless it isn't the repo's agent session; just add a window.
   if tmux list-windows -F '#W' | grep -qx "$win"; then tmux select-window -t "$win"
   else tmux new-window -n "$win" -c "$path" sh -c "$(run)" _ "$@"; fi

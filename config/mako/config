@@ -19,3 +19,7 @@ default-timeout=4000
 
 [urgency=critical]
 default-timeout=0
+
+# Claude sessions in Ghostty (term-title.sh): stay longer; click focuses that split
+[desktop-entry=com.mitchellh.ghostty]
+default-timeout=20000
