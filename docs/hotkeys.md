@@ -14,6 +14,7 @@ Keys come from `config/hypr/binds.lua`, `config/hypr/input.lua` (gestures), `con
 | `SUPER + G` | lazygit (Ghostty) |
 | `SUPER + SHIFT + D` | lazydocker (Ghostty, uses podman) |
 | `SUPER + C` | Claude Code scratchpad: first press launches, later presses show/hide |
+| `SUPER + SHIFT + C` | Claude fleet: jump to a running session, or start one for a ready bd issue (own worktree + tmux window) |
 | `SUPER + ESCAPE` | System menu (screenshot, update, lock, power) |
 | `SUPER + SHIFT + T` | Theme switcher (Catppuccin Mocha/Latte, Gruvbox, Tokyo Night) |
 | `SUPER + SHIFT + M` | Displays menu: extend left/right, mirror, laptop-only/external-only, scale, resolution. Also: `SUPER + SPACE`, type "displays", Enter; or the system menu (`SUPER + ESCAPE`) |

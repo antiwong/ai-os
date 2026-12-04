@@ -8,13 +8,17 @@
 #   ai-os-fleet send <id> <text>   type text into that session and press Enter
 #   ai-os-fleet attach [id]        attach (or switch) to the fleet, optionally at one session
 #   ai-os-fleet rm <id> [--force]  close the window and remove the worktree (branch is kept)
-# Run inside the repo (or one of its worktrees). Session = agents-<repo>, shared with ai-os-agent.
+#   ai-os-fleet pick               fuzzel (SUPER+SHIFT+C): jump to a running session, or start one for a
+#                                  ready issue of any beads repo under ~/code (FLEET_REPOS to override)
+# Run inside the repo (or one of its worktrees), except pick. Session = agents-<repo>, shared with ai-os-agent.
 # Extra claude flags: CLAUDE_FLEET_ARGS="--model opus" ai-os-fleet ...
 set -eu
 
-common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || { echo "not in a git repo" >&2; exit 1; }
-repo="$(cd "$common/.." && pwd)"
-sess="agents-$(basename "$repo" | tr -c 'A-Za-z0-9\n' '_')"
+sess_of() { printf 'agents-%s' "$(basename "$1" | tr -c 'A-Za-z0-9\n' '_')"; }   # same as ai-os-agent
+repo=""; sess=""
+if common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"; then
+  repo="$(cd "$common/.." && pwd)"; sess="$(sess_of "$repo")"
+elif [ "${1:-}" != pick ]; then echo "not in a git repo" >&2; exit 1; fi
 win() { printf 'bd-%s' "$1" | tr '/.:' '---'; }          # same naming as ai-os-agent for branch bd/<id>
 target() { tmux has-session -t "$sess" 2>/dev/null || { echo "no fleet session $sess" >&2; exit 1; }
            tmux list-windows -t "$sess" -F '#W' | grep -qx "$(win "$1")" || { echo "no session for $1 in $sess" >&2; exit 1; }
@@ -42,6 +46,41 @@ start() { # <id>...
   done
 }
 
+# focus <session> [window]: show it in Ghostty: select the window, then focus the Ghostty window whose
+# title ends in " · <session>" (tmux set-titles-string), or open a Ghostty window attached to it
+focus() {
+  [ -n "${2:-}" ] && tmux select-window -t "$1:$2"
+  if [ "$(tmux display -p -t "$1" '#{session_attached}')" -gt 0 ]; then
+    hyprctl dispatch "hl.dsp.focus({ window = \"title:.* · $1\$\" })" >/dev/null
+  else setsid -f ghostty -e tmux attach -t "$1" >/dev/null 2>&1; fi
+}
+
+pick() {
+  local repos=() r rows=() acts=() i w st title id sel
+  if [ -n "${FLEET_REPOS:-}" ]; then read -ra repos <<<"$FLEET_REPOS"
+  else for r in "$HOME"/code/*/.beads; do [ -d "$r" ] && repos+=("${r%/.beads}"); done; fi
+  # running sessions first
+  while IFS=$'\t' read -r s w; do
+    st=$(state_of "$s:$w"); rows+=("${st:-·}  $w  [${s#agents-}]"); acts+=("focus	$s	$w")
+  done < <(tmux list-windows -a -F '#S	#W' 2>/dev/null | grep '^agents-.*	bd-')
+  for r in "${repos[@]}"; do
+    while IFS=$'\t' read -r id title; do
+      tmux list-windows -t "$(sess_of "$r")" -F '#W' 2>/dev/null | grep -qx "$(win "$id")" && continue
+      [ ${#title} -gt 70 ] && title="${title:0:69}…"
+      rows+=("＋  $id  $title  [$(basename "$r")]"); acts+=("start	$r	$id")
+    done < <(cd "$r" && bd ready --json 2>/dev/null | jq -r '.[] | select(.issue_type != "epic") | [.id, .title] | @tsv')
+  done
+  [ ${#rows[@]} -gt 0 ] || { notify-send "Claude fleet" "No running sessions and no ready issues"; return; }
+  sel=$(printf '%s\n' "${rows[@]}" | fuzzel --dmenu --index --width 70 --prompt "fleet  " 2>/dev/null) || return 0
+  IFS=$'\t' read -r i r w <<<"${acts[$sel]}"
+  if [ "$i" = focus ]; then focus "$r" "$w"
+  else
+    (cd "$r" && ai-os-fleet -d "$w") >/dev/null || { notify-send "Claude fleet" "Could not start $w"; return 1; }
+    notify-send -a "Claude Code" "Claude fleet" "Started $w in $(basename "$r")"
+    focus "$(sess_of "$r")" "$(win "$w")"
+  fi
+}
+
 state_of() { tmux show -wqv -t "$1" @claude_state 2>/dev/null; }
 
 case "${1:-}" in
@@ -60,9 +99,10 @@ case "${1:-}" in
     tmux send-keys -t "$t" -l -- "$*"; sleep 0.3; tmux send-keys -t "$t" Enter ;;   # Enter apart, or the TUI takes it as a pasted newline
   attach)
     if [ -n "${2:-}" ]; then target "$2" >/dev/null; attach "$(win "$2")"; else attach; fi ;;
+  pick) pick ;;
   rm)
     id="${2:?id}"; shift 2; cd "$repo" && exec ai-os-agent --rm "bd/$id" "$@" ;;
-  ""|-h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  ""|-h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
   *)
     detach=0; [ "$1" = -d ] && { detach=1; shift; }
     if [ "${1:-}" = --ready ]; then
