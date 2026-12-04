@@ -1,4 +1,6 @@
-> **Parked (2026-11-22):** no local models for now. The Ollama user service is installed but **disabled**; models will come from a proxy to the user's remote servers (details to follow). Re-enable with `systemctl --user enable --now ollama`. `qwen2.5-coder:3b` (2.2 GB in `~/.ollama`) is still on disk; remove with `ollama rm qwen2.5-coder:3b`.
+> **Parked (2026-11-22):** no local models for now. The Ollama user service is installed but **disabled**. Re-enable with `systemctl --user enable --now ollama`. `qwen2.5-coder:3b` (2.2 GB in `~/.ollama`) is still on disk; remove with `ollama rm qwen2.5-coder:3b`.
+>
+> **Remote models (2026-12-05):** the MooVita models come through the LiteLLM gateway `http://joma-worker3:4000/v1` (Tailscale), the one pi uses: models `local` (GLM or Qwen pool, default), `glm-box` (GLM-4.5-Air on gpuws, 128k), `qwen-fukeong`, `qwen-joma`; key in `~/.pi/agent/gateway.key` (never copy it into a repo). List them: `curl -H "Authorization: Bearer $(tr -d '\n' < ~/.pi/agent/gateway.key)" http://joma-worker3:4000/v1/models`. Measured as an agent: the 3B local model cannot make tool calls (it writes them as text); the gateway's `local` pool can (see `docs/ai-os-transformation.md`, Other agents).
 
 # Local models (Ollama on the Radeon 780M)
 
