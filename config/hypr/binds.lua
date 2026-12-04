@@ -13,7 +13,8 @@ hl.bind(mod .. " + C",         hl.dsp.exec_cmd("ai-os-claude"))
 -- Claude fleet: jump to a running session or start one for a ready bd issue (worktree + tmux window)
 hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("ai-os-fleet pick"))
 hl.bind(mod .. " + G",         hl.dsp.exec_cmd(terminal .. " -e lazygit"))
-hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd(terminal .. " -e lazydocker"))
+-- lazydocker is not packaged everywhere (Ubuntu): say so instead of flashing an empty terminal
+hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd("sh -c 'command -v lazydocker >/dev/null && exec " .. terminal .. " -e lazydocker; notify-send \"lazydocker is not installed\" \"See github.com/jesseduffield/lazydocker\"'"))
 -- Quick terminal: F12 drops a Ghostty terminal from the top (toggle; hides when it loses focus)
 hl.bind("F12",               hl.dsp.exec_cmd("gdbus call --session --dest com.mitchellh.ghostty --object-path /com/mitchellh/ghostty --method org.gtk.Actions.Activate toggle-quick-terminal [] {}"))
 
@@ -31,6 +32,15 @@ hl.bind(mod .. " + left",      hl.dsp.focus({ direction = "left" }))
 hl.bind(mod .. " + right",     hl.dsp.focus({ direction = "right" }))
 hl.bind(mod .. " + up",        hl.dsp.focus({ direction = "up" }))
 hl.bind(mod .. " + down",      hl.dsp.focus({ direction = "down" }))
+-- Move the window within the layout (dwindle re-tiles it on that side)
+for _, d in ipairs({ "left", "right", "up", "down" }) do
+    hl.bind(mod .. " + SHIFT + " .. d, hl.dsp.window.move({ direction = d }))
+end
+-- Resize the window; hold to repeat
+hl.bind(mod .. " + CTRL + left",  hl.dsp.window.resize({ x = -40, y = 0, relative = true }), { repeating = true })
+hl.bind(mod .. " + CTRL + right", hl.dsp.window.resize({ x = 40,  y = 0, relative = true }), { repeating = true })
+hl.bind(mod .. " + CTRL + up",    hl.dsp.window.resize({ x = 0, y = -40, relative = true }), { repeating = true })
+hl.bind(mod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0, y = 40,  relative = true }), { repeating = true })
 -- Jump to the window that rang the bell (a Claude session that finished / needs input); else the last window
 hl.bind(mod .. " + U",         hl.dsp.focus({ urgent_or_last = true }))
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
@@ -49,7 +59,7 @@ hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mod .. " + S",         hl.dsp.workspace.toggle_special("scratch"))
 hl.bind(mod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:scratch" }))
 
--- Screenshots: Print = region to clipboard, SHIFT = annotate in satty, SUPER = whole output
+-- Screenshots: Print = region to clipboard, SHIFT = annotate (satty, else swappy), SUPER = whole output
 hl.bind("Print",               hl.dsp.exec_cmd("ai-os-shot region"))
 hl.bind("SHIFT + Print",       hl.dsp.exec_cmd("ai-os-shot region annotate"))
 hl.bind(mod .. " + Print",     hl.dsp.exec_cmd("ai-os-shot output"))
@@ -70,7 +80,7 @@ hl.bind(mod .. " + CTRL + V",  hl.dsp.exec_cmd("sh -c 'cliphist list | fuzzel --
 hl.bind(mod .. " + L",         hl.dsp.exec_cmd("loginctl lock-session"))
 
 -- Session: exit via uwsm (falls back to hyprctl)
-hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("sh -c 'uwsm stop || hyprctl dispatch exit'"))
+hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("sh -c 'uwsm stop || ai-os-hypr exit'"))
 
 -- Media keys (swayosd-client shows the OSD)
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("swayosd-client --output-volume raise"),     { locked = true, repeating = true })

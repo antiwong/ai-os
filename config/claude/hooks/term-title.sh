@@ -82,7 +82,7 @@ if [ -n "$ntitle" ] && [ "$in_tmux" = 1 ]; then
       [ "$a" = default ] || exit 0
       tmux select-window -t "$3"
       if [ "$(tmux display -p -t "$3" "#{session_attached}")" -gt 0 ]; then
-        hyprctl dispatch "hl.dsp.focus({ window = \"title:.* · $4\$\" })" >/dev/null
+        ai-os-hypr focus-title ".* · $4\$"
       else ghostty -e tmux attach -t "$4"; fi' _ "$ntitle" "$body" "$pane" "$sess" </dev/null >/dev/null 2>&1 &
   fi
 elif [ -n "$ntitle" ]; then

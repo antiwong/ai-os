@@ -2,7 +2,10 @@
 # Omarchy-style system menu on fuzzel. Bound to SUPER+ESCAPE.
 pick() { printf '%s\n' "$@" | fuzzel --dmenu --prompt "  "; }
 
-case "$(pick "Theme" "Displays" "Screenshot" "Update" "Lock" "Logout" "Suspend" "Reboot" "Shutdown")" in
+# nouveau (older NVIDIA cards on the open driver) can resume from suspend to a black screen: no Suspend entry there.
+suspend="Suspend"; [ -d /sys/module/nouveau ] && suspend=""
+
+case "$(pick "Theme" "Displays" "Screenshot" "Update" "Lock" "Logout" $suspend "Reboot" "Shutdown")" in
   Theme)    exec ai-os-theme ;;
   Displays) exec ai-os-display ;;
   Screenshot)
@@ -14,7 +17,7 @@ case "$(pick "Theme" "Displays" "Screenshot" "Update" "Lock" "Logout" "Suspend" 
     esac ;;
   Update)   exec ghostty -e sh -c 'ai-os-update; printf "\nPress Enter to close."; read _' ;;
   Lock)     exec hyprlock ;;
-  Logout)   exec sh -c 'uwsm stop || hyprctl dispatch exit' ;;
+  Logout)   exec sh -c 'uwsm stop || ai-os-hypr exit' ;;
   Suspend)  exec systemctl suspend ;;
   Reboot)   [ "$(pick "No" "Yes, reboot")" = "Yes, reboot" ] && exec systemctl reboot ;;
   Shutdown) [ "$(pick "No" "Yes, shut down")" = "Yes, shut down" ] && exec systemctl poweroff ;;

@@ -1,0 +1,33 @@
+#!/bin/bash
+# Hyprland commands that work on both config generations: Lua (0.57+, this laptop) and hyprlang (0.53, Ubuntu).
+#   ai-os-hypr lua                     exit 0 if the running Hyprland uses the Lua config
+#   ai-os-hypr workspace <ws>          go to a workspace: 3, m+1, m-1, e+1 ...
+#   ai-os-hypr focus-class <regex>     focus the first window whose class matches
+#   ai-os-hypr focus-title <regex>     focus the first window whose title matches
+#   ai-os-hypr toggle-special <name>   show/hide a special workspace
+#   ai-os-hypr monitor-off <output>    disable a monitor for this session
+#   ai-os-hypr dpms on|off             screens on/off (hypridle)
+#   ai-os-hypr exit                    quit Hyprland
+# Lua is detected by asking Hyprland (hyprctl eval answers "ok" only with the Lua config manager), cached per instance.
+set -u
+lua() {
+  local c="${XDG_RUNTIME_DIR:-/tmp}/ai-os-hypr.${HYPRLAND_INSTANCE_SIGNATURE:-none}"
+  [ -f "$c" ] || { [ "$(hyprctl eval 'return 1' 2>/dev/null)" = ok ] && echo lua >"$c" || echo conf >"$c"; }
+  [ "$(cat "$c")" = lua ]
+}
+q() { printf '%s' "$1" | sed 's/["\\]/\\&/g'; }   # quote for a Lua string
+d() { hyprctl dispatch "$@" >/dev/null; }
+
+case "${1:-}" in
+  lua) lua ;;
+  workspace)      if lua; then d "hl.dsp.focus({ workspace = \"$(q "$2")\" })"; else d workspace "$2"; fi ;;
+  focus-class)    if lua; then d "hl.dsp.focus({ window = \"class:$(q "$2")\" })"; else d focuswindow "class:$2"; fi ;;
+  focus-title)    if lua; then d "hl.dsp.focus({ window = \"title:$(q "$2")\" })"; else d focuswindow "title:$2"; fi ;;
+  toggle-special) if lua; then d "hl.dsp.workspace.toggle_special(\"$(q "$2")\")"; else d togglespecialworkspace "$2"; fi ;;
+  monitor-off)    if lua; then hyprctl eval "hl.monitor({ output = \"$(q "$2")\", disabled = true })" >/dev/null
+                  else hyprctl keyword monitor "$2,disable" >/dev/null; fi ;;
+  dpms)           case "${2:-}" in on) a=enable ;; off) a=disable ;; *) echo "dpms on|off" >&2; exit 1 ;; esac
+                  if lua; then d "hl.dsp.dpms({ action = \"$a\" })"; else d dpms "$2"; fi ;;
+  exit)           if lua; then d "hl.dsp.exit()"; else d exit; fi ;;
+  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

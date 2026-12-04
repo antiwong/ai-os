@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+# Compare the key combos bound in config/hypr/binds.lua (Hyprland 0.57+) and config/hypr/binds.conf (0.53).
+# Both files are edited by hand; this catches a bind added to one and not the other. Exit 1 on drift.
+# binds.lua is run under a stub `hl` with a plain lua interpreter (no Hyprland needed), so loops are expanded.
+import os, re, shutil, subprocess, sys
+
+HYPR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'config', 'hypr')
+MODS = {'SUPER', 'SHIFT', 'CTRL', 'CONTROL', 'ALT', 'MOD4', 'MOD1'}
+CANON = {'CONTROL': 'CTRL', 'MOD4': 'SUPER', 'MOD1': 'ALT'}
+
+STUB = r'''
+local any = setmetatable({}, { __index = function(t) return t end, __call = function(t) return t end })
+hl = setmetatable({ dsp = any,
+  bind = function(keys) io.write(keys, "\n") end }, { __index = function() return function() end end })
+dofile(arg[1])
+'''
+
+def norm(mods, key):
+    m = sorted({CANON.get(x, x) for x in mods if x})
+    return ' + '.join(m + [key.strip().lower()])
+
+def lua_keys():
+    lua = shutil.which('lua') or shutil.which('luajit') or shutil.which('lua5.4') or shutil.which('lua5.1')
+    if not lua:
+        sys.exit('no lua interpreter (install lua) to read binds.lua')
+    out = subprocess.run([lua, '-e', STUB, os.path.join(HYPR, 'binds.lua')], capture_output=True, text=True)
+    if out.returncode:
+        sys.exit('binds.lua failed under the stub: ' + out.stderr.strip())
+    keys = set()
+    for line in out.stdout.splitlines():
+        parts = [p.strip() for p in line.split('+')]
+        keys.add(norm([p.upper() for p in parts[:-1]], parts[-1]))
+    return keys
+
+def conf_keys():
+    keys, var = set(), {}
+    for line in open(os.path.join(HYPR, 'binds.conf')):
+        line = line.split('#', 1)[0].strip()
+        m = re.match(r'\$(\w+)\s*=\s*(.*)', line)
+        if m:
+            var[m.group(1)] = m.group(2).strip(); continue
+        m = re.match(r'bind[a-z]*\s*=\s*([^,]*),\s*([^,]+),', line)
+        if not m:
+            continue
+        mods = re.sub(r'\$(\w+)', lambda v: var.get(v.group(1), v.group(0)), m.group(1)).upper().replace('_', ' ').split()
+        keys.add(norm(mods, m.group(2)))
+    return keys
+
+lk, ck = lua_keys(), conf_keys()
+only_l, only_c = sorted(lk - ck), sorted(ck - lk)
+for k in only_l: print(f'only in binds.lua:  {k}')
+for k in only_c: print(f'only in binds.conf: {k}')
+print(f'binds: {len(lk)} in binds.lua, {len(ck)} in binds.conf, {len(only_l) + len(only_c)} differ')
+sys.exit(1 if only_l or only_c else 0)
