@@ -13,7 +13,8 @@
 # Run inside the repo (or one of its worktrees), except pick. Session = agents-<repo>, shared with ai-os-agent.
 # Extra claude flags: CLAUDE_FLEET_ARGS="--model opus" ai-os-fleet ...
 # Another agent: FLEET_AGENT=opencode ai-os-fleet ...  (its default model; /models in its UI to switch;
-#   state and notifications are Claude-only)
+#   state and notifications are Claude-only). Its branch/window get the agent's name: bd/<id>-opencode,
+#   so Claude and OpenCode can work the same issue side by side (peek/send/rm <id>-opencode).
 set -eu
 
 sess_of() { printf 'agents-%s' "$(basename "$1" | tr -c 'A-Za-z0-9\n' '_')"; }   # same as ai-os-agent
@@ -31,23 +32,24 @@ attach() { # [window]
   if [ -n "${TMUX:-}" ]; then tmux switch-client -t "$sess"; else exec tmux attach -t "$sess"; fi
 }
 
-prompt() { # <id>
+prompt() { # <id> <branch>
   local title; title=$(cd "$repo" && bd show "$1" --json 2>/dev/null | jq -r 'if type=="array" then .[0] else . end | .title // empty')
   [ -n "$title" ] || { echo "unknown bd issue: $1" >&2; return 1; }
   printf 'Work on bd issue %s (%s). Start with `bd show %s` and `bd update %s --claim`. ' "$1" "$title" "$1" "$1"
-  printf 'You are in your own git worktree on branch bd/%s; commit there when the work is done and tested, but do not push or merge. ' "$1"
+  printf 'You are in your own git worktree on branch %s. When the work is done and tested, commit there and stop: do not push, merge or close the issue (it is closed after review). ' "$2"
   printf 'If you need a decision from me, ask and wait.'
 }
 
 start() { # <id>...
-  local id p
+  local id p sfx="" a="${FLEET_AGENT:-claude}"
+  [ "$a" = claude ] || { a=${a%% *}; sfx="-${a##*/}"; }
   for id in "$@"; do
-    p=$(prompt "$id") || continue
+    p=$(prompt "$id" "bd/$id$sfx") || continue
     # shellcheck disable=SC2086
     case "${FLEET_AGENT:-claude}" in
-      opencode*) (cd "$repo" && ai-os-agent -d "bd/$id" $FLEET_AGENT --prompt "$p") | tail -1 ;;
-      claude)    (cd "$repo" && ai-os-agent -d "bd/$id" claude ${CLAUDE_FLEET_ARGS:-} "$p") | tail -1 ;;
-      *)         (cd "$repo" && ai-os-agent -d "bd/$id" $FLEET_AGENT "$p") | tail -1 ;;
+      opencode*) (cd "$repo" && ai-os-agent -d "bd/$id$sfx" $FLEET_AGENT --prompt "$p") | tail -1 ;;
+      claude)    (cd "$repo" && ai-os-agent -d "bd/$id$sfx" claude ${CLAUDE_FLEET_ARGS:-} "$p") | tail -1 ;;
+      *)         (cd "$repo" && ai-os-agent -d "bd/$id$sfx" $FLEET_AGENT "$p") | tail -1 ;;
     esac
   done
 }
@@ -108,7 +110,7 @@ case "${1:-}" in
   pick) pick ;;
   rm)
     id="${2:?id}"; shift 2; cd "$repo" && exec ai-os-agent --rm "bd/$id" "$@" ;;
-  ""|-h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  ""|-h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
   *)
     detach=0; [ "$1" = -d ] && { detach=1; shift; }
     if [ "${1:-}" = --ready ]; then
