@@ -82,7 +82,10 @@ makoctl reload 2>/dev/null
 pkill -SIGUSR2 waybar 2>/dev/null
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then   # only restart these inside Hyprland, never in GNOME/Plasma
   pkill swayosd-server 2>/dev/null; setsid -f swayosd-server >/dev/null 2>&1
-  pkill hyprpaper 2>/dev/null; setsid -f hyprpaper -c "$GEN/hyprpaper.conf" >/dev/null 2>&1
+  # Switch the image in place over hyprpaper's IPC: killing and restarting it loses the wallpaper whenever a new
+  # GPU client cannot start (e.g. NVIDIA libraries upgraded under a running kernel module). Start it only if absent.
+  if pgrep -x hyprpaper >/dev/null; then hyprctl hyprpaper wallpaper ", $img, cover" >/dev/null 2>&1
+  else setsid -f hyprpaper -c "$GEN/hyprpaper.conf" >/dev/null 2>&1; fi
 fi
 pkill -USR2 btop 2>/dev/null
 tmux source-file ~/.config/tmux/tmux.conf 2>/dev/null
