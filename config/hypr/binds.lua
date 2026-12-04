@@ -12,6 +12,8 @@ hl.bind(mod .. " + B",         hl.dsp.exec_cmd(browser))
 hl.bind(mod .. " + C",         hl.dsp.exec_cmd("ai-os-claude"))
 hl.bind(mod .. " + G",         hl.dsp.exec_cmd(terminal .. " -e lazygit"))
 hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd(terminal .. " -e lazydocker"))
+-- Quick terminal: F12 drops a Ghostty terminal from the top (toggle; hides when it loses focus)
+hl.bind("F12",               hl.dsp.exec_cmd("gdbus call --session --dest com.mitchellh.ghostty --object-path /com/mitchellh/ghostty --method org.gtk.Actions.Activate toggle-quick-terminal [] {}"))
 
 -- System menu (screenshot, update, lock, power)
 hl.bind(mod .. " + ESCAPE",    hl.dsp.exec_cmd("ai-os-menu"))
@@ -27,6 +29,8 @@ hl.bind(mod .. " + left",      hl.dsp.focus({ direction = "left" }))
 hl.bind(mod .. " + right",     hl.dsp.focus({ direction = "right" }))
 hl.bind(mod .. " + up",        hl.dsp.focus({ direction = "up" }))
 hl.bind(mod .. " + down",      hl.dsp.focus({ direction = "down" }))
+-- Jump to the window that rang the bell (a Claude session that finished / needs input); else the last window
+hl.bind(mod .. " + U",         hl.dsp.focus({ urgent_or_last = true }))
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 

@@ -1,0 +1,105 @@
+{
+  "version": 4,
+  "lines": [
+    [
+      {
+        "id": "cwd",
+        "type": "current-working-dir",
+        "color": "magenta",
+        "bold": true,
+        "rawValue": true,
+        "metadata": {
+          "segments": "1"
+        }
+      },
+      {
+        "id": "br",
+        "type": "git-branch",
+        "color": "magenta",
+        "rawValue": true
+      },
+      {
+        "id": "gs",
+        "type": "git-status",
+        "color": "yellow",
+        "rawValue": true
+      },
+      {
+        "id": "ab",
+        "type": "git-ahead-behind",
+        "color": "yellow",
+        "rawValue": true
+      },
+      {
+        "id": "bd",
+        "type": "custom-command",
+        "commandPath": "/home/moovita/.claude/hooks/statusline-bd.sh",
+        "timeout": 1000,
+        "color": "cyan",
+        "rawValue": true
+      }
+    ],
+    [
+      {
+        "id": "mdl",
+        "type": "model",
+        "color": "cyan",
+        "rawValue": true
+      },
+      {
+        "id": "eff",
+        "type": "thinking-effort",
+        "color": "cyan",
+        "rawValue": true
+      },
+      {
+        "id": "ctx",
+        "type": "context-percentage",
+        "color": "brightBlack"
+      },
+      {
+        "id": "5h",
+        "type": "session-usage",
+        "color": "green"
+      },
+      {
+        "id": "rst",
+        "type": "reset-timer",
+        "color": "green"
+      },
+      {
+        "id": "wk",
+        "type": "weekly-usage",
+        "color": "green"
+      }
+    ],
+    []
+  ],
+  "colorLevel": 3,
+  "defaultPaddingSide": "both",
+  "inheritSeparatorColors": false,
+  "globalBold": true,
+  "gitCacheTtlSeconds": 5,
+  "terminalWidthCacheTtlSeconds": 5,
+  "customCommandCacheTtlSeconds": 0,
+  "minimalistMode": false,
+  "powerline": {
+    "enabled": true,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [],
+    "endCaps": [],
+    "autoAlign": true,
+    "continueThemeAcrossLines": true,
+    "theme": "nord-aurora"
+  },
+  "defaultPadding": " ",
+  "installation": {
+    "method": "pinned",
+    "installedVersion": "2.2.34"
+  }
+}

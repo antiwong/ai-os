@@ -40,7 +40,6 @@ render fuzzel.ini    "$GEN/fuzzel.ini"
 render hyprlock.conf "$GEN/hyprlock.conf"
 render hypr.lua      "$GEN/hypr.lua"
 render swayosd.css   "$GEN/swayosd.css"
-render ghostty       "$GEN/ghostty"
 render tmux          "$GEN/tmux.conf"
 render fish.fish     "$GEN/fish.fish"
 fish -c "source $GEN/fish.fish" 2>/dev/null   # live-update fish prompt/syntax colours (universal vars)
@@ -81,7 +80,6 @@ makoctl reload 2>/dev/null
 pkill -SIGUSR2 waybar 2>/dev/null
 pkill swayosd-server 2>/dev/null; setsid -f swayosd-server >/dev/null 2>&1
 pkill hyprpaper 2>/dev/null; setsid -f hyprpaper >/dev/null 2>&1
-pkill -SIGUSR2 ghostty 2>/dev/null
 pkill -USR2 btop 2>/dev/null
 tmux source-file ~/.config/tmux/tmux.conf 2>/dev/null
 # GTK + Qt/KDE apps (Dolphin). Qt colour scheme is shared with the Plasma session.

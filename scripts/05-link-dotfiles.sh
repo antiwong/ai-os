@@ -28,6 +28,9 @@ LINKS=(
   "config/nvim/lazy-lock.json|$C/nvim/lazy-lock.json"
   "config/fish/config.fish|$C/fish/config.fish"
   "config/fish/conf.d/ghostty_pane_tint.fish|$C/fish/conf.d/ghostty_pane_tint.fish"
+  "config/claude/hooks/term-title.sh|$HOME/.claude/hooks/term-title.sh"
+  "config/claude/hooks/statusline-bd.sh|$HOME/.claude/hooks/statusline-bd.sh"
+  "config/ccstatusline/settings.json|$C/ccstatusline/settings.json"
 )
 for f in "$ROOT"/config/fish/functions/*.fish; do
   LINKS+=("config/fish/functions/$(basename "$f")|$C/fish/functions/$(basename "$f")")

@@ -53,21 +53,25 @@
 
 # --- Look ---
 theme = Catppuccin Mocha
-font-family = JetBrainsMono Nerd Font Mono
-font-size = 12
+font-family = IosevkaTerm Nerd Font Mono
+font-size = 11
 window-padding-x = 10
 window-padding-y = 8
-background-opacity = 0.95
+background-opacity = 1
 background-blur = false
 cursor-style = bar
 cursor-style-blink = false
 
 # --- Frames ---
-window-theme = ghostty
+window-theme = dark
 window-titlebar-background = #11111b
 window-titlebar-foreground = #cdd6f4
 gtk-tabs-location = top
-gtk-wide-tabs = false
+# always show tabs, even with one, so each Claude session's title is visible
+window-show-tab-bar = always
+# working folder under the window title
+window-subtitle = working-directory
+gtk-wide-tabs = true
 gtk-custom-css = ~/.config/ghostty/frame.css
 split-divider-color = #cba6f7
 unfocused-split-opacity = 0.9
@@ -77,11 +81,27 @@ selection-background = #45475a
 selection-foreground = #cdd6f4
 
 # --- Force dark pane colors ---
-background = #1e1e2e
+background = #11111b
 foreground = #cdd6f4
 
-# ai-os theme switcher (scripts/ai-os-theme)
-config-file = ?~/.config/ai-os/theme/ghostty
-
-adjust-cell-height = 10%
+adjust-cell-height = 5%
 font-thicken = false
+
+# ssh: send TERM=xterm-256color so hosts without the xterm-ghostty terminfo (the buses) get working keys
+shell-integration-features = ssh-env
+
+# start zsh in Ghostty (login shell stays fish)
+command = /usr/bin/zsh
+
+# --- AI sessions ---
+# when Claude rings the bell (needs input / done): highlight the taskbar, 🔔 in the tab title, border on that split
+bell-features = attention,title,border
+# more scrollback for long agent output (default 10 MB)
+scrollback-limit = 50000000
+
+# --- Quick terminal: F12 from anywhere drops a terminal from the top ---
+# F12 is bound in Hyprland (binds.lua) to the toggle-quick-terminal D-Bus action
+quick-terminal-position = top
+quick-terminal-size = 45%
+quick-terminal-autohide = true
+quick-terminal-screen = mouse
