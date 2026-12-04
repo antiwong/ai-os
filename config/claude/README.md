@@ -53,8 +53,6 @@ shown in the tmux status bar. Notifications from a background window or a detach
 straight to mako (notify-send); clicking one selects that window and focuses the Ghostty window
 whose title ends in ` · agents-<repo>` (tmux `set-titles-string`), or opens one if none is attached.
 
-Other agents: `FLEET_AGENT=opencode ai-os-fleet <id>` starts OpenCode instead (its configured
-default model, `/models` to switch; ⚙/⏳/✅ state and notifications are Claude-only).
-OpenCode config: `config/opencode/opencode.jsonc` (default: the MooVita gateway on joma-worker3 that pi uses,
-key read from `~/.pi/agent/gateway.key`; local ollama for smoke tests;
-OpenCode-hosted models disabled).
+Other agents: `FLEET_AGENT=pi ai-os-fleet <id>` starts pi instead (MooVita GLM/Qwen through its
+joma-worker3 gateway, `~/.pi/agent`), on branch `bd/<id>-pi`, so it can work the same issue as Claude.
+⚙/⏳/✅ state and notifications are Claude-only.

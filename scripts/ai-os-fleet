@@ -12,9 +12,9 @@
 #                                  ready issue of any beads repo under ~/code (FLEET_REPOS to override)
 # Run inside the repo (or one of its worktrees), except pick. Session = agents-<repo>, shared with ai-os-agent.
 # Extra claude flags: CLAUDE_FLEET_ARGS="--model opus" ai-os-fleet ...
-# Another agent: FLEET_AGENT=opencode ai-os-fleet ...  (its default model; /models in its UI to switch;
-#   state and notifications are Claude-only). Its branch/window get the agent's name: bd/<id>-opencode,
-#   so Claude and OpenCode can work the same issue side by side (peek/send/rm <id>-opencode).
+# pi instead: FLEET_AGENT=pi ai-os-fleet ...  (MooVita models via its joma-worker3 gateway; add
+#   "--model joma/glm-box" etc. to FLEET_AGENT; state and notifications are Claude-only). Its branch/window
+#   get the agent's name, bd/<id>-pi, so Claude and pi can work one issue side by side (peek/send/rm <id>-pi).
 set -eu
 
 sess_of() { printf 'agents-%s' "$(basename "$1" | tr -c 'A-Za-z0-9\n' '_')"; }   # same as ai-os-agent
@@ -47,7 +47,6 @@ start() { # <id>...
     p=$(prompt "$id" "bd/$id$sfx") || continue
     # shellcheck disable=SC2086
     case "${FLEET_AGENT:-claude}" in
-      opencode*) (cd "$repo" && ai-os-agent -d "bd/$id$sfx" $FLEET_AGENT --prompt "$p") | tail -1 ;;
       claude)    (cd "$repo" && ai-os-agent -d "bd/$id$sfx" claude ${CLAUDE_FLEET_ARGS:-} "$p") | tail -1 ;;
       *)         (cd "$repo" && ai-os-agent -d "bd/$id$sfx" $FLEET_AGENT "$p") | tail -1 ;;
     esac
