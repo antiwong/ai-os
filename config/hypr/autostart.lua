@@ -5,12 +5,16 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("ai-os-power watch")
-    -- Monitor hotplug: register new screens with a sensible scale; never leave every screen off
-    hl.on("monitor.added", function() hl.exec_cmd("ai-os-display hotplug") end)
-    hl.on("monitor.removed", function() hl.exec_cmd("ai-os-display safety") end)
     hl.exec_cmd("mako")
     hl.exec_cmd("swayosd-server")
     hl.exec_cmd("nm-applet --indicator")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)
+
+-- These stay at top level: a config reload drops all handlers and does not fire hyprland.start again.
+-- Monitor hotplug: register new screens with a sensible scale; never leave every screen off
+hl.on("monitor.added", function() hl.exec_cmd("ai-os-display hotplug") end)
+hl.on("monitor.removed", function() hl.exec_cmd("ai-os-display safety") end)
+-- A reload turns the laptop panel back on, so re-apply the lid state afterwards
+hl.on("config.reloaded", function() hl.exec_cmd("ai-os-display lid") end)

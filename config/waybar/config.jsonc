@@ -6,12 +6,10 @@
   "spacing": 0,
   "modules-left": ["hyprland/workspaces"],
   "modules-center": ["clock"],
-  "modules-right": ["tray", "bluetooth", "network", "pulseaudio", "battery"],
+  "modules-right": ["tray", "bluetooth", "network", "pulseaudio", "power-profiles-daemon", "battery"],
 
   "hyprland/workspaces": {
-    "format": "{icon}",
-    "format-icons": { "default": "", "active": "", "urgent": "" },
-    "persistent-workspaces": { "*": 5 },
+    "format": "{id}",
     "on-click": "activate"
   },
   "clock": {
@@ -46,7 +44,19 @@
     "on-click": "pavucontrol",
     "on-click-right": "swayosd-client --output-volume mute-toggle"
   },
+  "power-profiles-daemon": {
+    "format": "{icon}",
+    "tooltip-format": "Power profile: {profile}\nClick: power settings",
+    "on-click": "ai-os-popup ai-os-power tui",
+    "format-icons": {
+      "default": "󰾅",
+      "performance": "󰓅",
+      "balanced": "󰾅",
+      "power-saver": "󰾆"
+    }
+  },
   "battery": {
+    "on-click": "ai-os-popup ai-os-power tui",
     "states": { "warning": 25, "critical": 10 },
     "format": "{icon} {capacity}%",
     "format-charging": "󰂄 {capacity}%",

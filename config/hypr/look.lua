@@ -28,7 +28,8 @@ hl.config({
     },
     animations = { enabled = on_ac },
     dwindle = { preserve_split = true },
-    misc = { force_default_wallpaper = 0, disable_hyprland_logo = true },
+    -- focus_on_activate: opening a link jumps to the window that handles it, even on another workspace
+    misc = { force_default_wallpaper = 0, disable_hyprland_logo = true, focus_on_activate = true },
 })
 
 hl.curve("easeOutQuint", { type = "bezier", points = { {0.23, 1}, {0.32, 1} } })

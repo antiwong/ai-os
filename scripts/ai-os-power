@@ -4,9 +4,12 @@
 #   ai-os-power mode battery  power-saver profile + Hyprland blur/shadows/animations off
 #   ai-os-power mode ac       balanced profile + effects back on (hyprctl reload)
 #   ai-os-power watch         apply the right mode now and whenever AC is plugged/unplugged (autostarted)
+#   ai-os-power tui           menu: profile, idle timeouts, idle on/off, lock, suspend (waybar click)
 # Env: AI_OS_BATTERY_PROFILE (default power-saver), AI_OS_AC_PROFILE (default balanced).
 set -u
 PS=/sys/class/power_supply
+# powerprofilesctl is '#!/usr/bin/env python3'; mise's python comes first in PATH and lacks gi.
+powerprofilesctl() { /usr/bin/python3 /usr/bin/powerprofilesctl "$@"; }
 ac_online() { for d in $PS/*; do [ "$(cat "$d/type" 2>/dev/null)" = Mains ] && { cat "$d/online"; return; }; done; echo 1; }
 bat() { for d in $PS/BAT*; do [ -d "$d" ] && { echo "$d"; return; }; done; }
 
@@ -46,9 +49,86 @@ watch_ac() {
   udevadm monitor -u -s power_supply 2>/dev/null | while read -r _; do apply; done
 }
 
+# ---- TUI (whiptail) --------------------------------------------------------
+IDLE=~/.config/hypr/hypridle.conf
+IDLE_NAMES=("Dim screen + power-saver" "Lock" "Screen off" "Suspend")
+wt() { whiptail --title "Power" "$@" 3>&1 1>&2 2>&3; }
+get_timeout() { awk -v n="$1" '/^[[:space:]]*timeout[[:space:]]*=/{i++; if(i==n){sub(/.*=[[:space:]]*/,""); print; exit}}' "$IDLE"; }
+set_timeout() {  # in place, so the symlinked file stays a symlink target
+  local t; t=$(awk -v n="$1" -v v="$2" '/^[[:space:]]*timeout[[:space:]]*=/{i++; if(i==n){sub(/=.*/,"= " v)}} {print}' "$IDLE") && printf '%s\n' "$t" > "$IDLE"
+}
+restart_idle() { pkill -x hypridle; sleep 0.3; setsid -f hypridle >/dev/null 2>&1; }
+fmt() { local s=$1; if ((s >= 60)); then printf '%dm%02ds' $((s/60)) $((s%60)); else printf '%ds' "$s"; fi; }
+
+tui_header() {
+  local b; b="$(bat)"; [ -n "$b" ] || { echo "No battery"; return; }
+  local st cap ef ed en pw
+  st=$(<"$b/status"); cap=$(<"$b/capacity"); ef=$(<"$b/energy_full"); ed=$(<"$b/energy_full_design")
+  en=$(<"$b/energy_now"); pw=$(<"$b/power_now")
+  printf 'Battery %s%% (%s), health %d%%, AC %s\n' "$cap" "$st" $((ef*100/ed)) "$([ "$(ac_online)" = 1 ] && echo plugged || echo unplugged)"
+  if [ "$st" = Discharging ] && [ "$pw" -gt 0 ]; then
+    awk -v p="$pw" -v e="$en" 'BEGIN{h=e/p; printf "Draw %.1f W, about %dh%02dm left\n", p/1e6, int(h), (h-int(h))*60}'
+  fi
+}
+
+tui_profile() {
+  local cur ch; cur=$(powerprofilesctl get)
+  ch=$(wt --default-item "$cur" --menu "Current profile: $cur
+(The AC watcher sets ${AI_OS_AC_PROFILE:-balanced} / ${AI_OS_BATTERY_PROFILE:-power-saver} again on plug/unplug.)" 15 66 3 \
+      performance "Max speed, more heat and battery use" \
+      balanced    "Default" \
+      power-saver "Longest battery life") || return
+  powerprofilesctl set "$ch" || wt --msgbox "Failed to set $ch" 8 40
+}
+
+tui_timeouts() {
+  local args=() i ch v
+  for i in 1 2 3 4; do args+=("$i" "${IDLE_NAMES[i-1]}: $(fmt "$(get_timeout $i)")"); done
+  args+=(r "Reset to defaults (2m30 / 5m / 5m30 / 15m)")
+  ch=$(wt --menu "Idle timeouts (hypridle), each counted from last input" 16 64 5 "${args[@]}") || return
+  if [ "$ch" = r ]; then
+    set_timeout 1 150; set_timeout 2 300; set_timeout 3 330; set_timeout 4 900
+  else
+    v=$(wt --inputbox "${IDLE_NAMES[ch-1]} after how many seconds?" 9 50 "$(get_timeout "$ch")") || return
+    if ! [[ "$v" =~ ^[0-9]+$ ]] || ((v < 10)); then wt --msgbox "Enter whole seconds, at least 10." 8 40; return; fi
+    set_timeout "$ch" "$v"
+  fi
+  restart_idle
+}
+
+tui_idle_toggle() {
+  if pgrep -x hypridle >/dev/null; then
+    pkill -x hypridle; wt --msgbox "Idle actions OFF: no dim, lock, screen-off or suspend until turned on again (or next login)." 9 62
+  else
+    setsid -f hypridle >/dev/null 2>&1; wt --msgbox "Idle actions ON." 7 30
+  fi
+}
+
+tui() {
+  local ch idle
+  while :; do
+    idle=$(pgrep -x hypridle >/dev/null && echo on || echo "OFF (stay awake)")
+    ch=$(wt --cancel-button Quit --menu "$(tui_header)" 18 64 6 \
+        1 "Power profile: $(powerprofilesctl get)" \
+        2 "Idle timeouts (dim, lock, screen off, suspend)" \
+        3 "Idle actions: $idle" \
+        4 "Lock now" \
+        5 "Suspend now" \
+        6 "Refresh") || return 0
+    case $ch in
+      1) tui_profile ;;
+      2) tui_timeouts ;;
+      3) tui_idle_toggle ;;
+      4) loginctl lock-session; return 0 ;;
+      5) systemctl suspend; return 0 ;;
+    esac
+  done
+}
+
 case "${1:-status}" in
   status) status ;;
   mode) mode "${2:-}" ;;
   watch) watch_ac ;;
-  *) sed -n '2,7p' "$0"; exit 1 ;;
+  tui) tui ;;
+  *) sed -n '2,8p' "$0"; exit 1 ;;
 esac
