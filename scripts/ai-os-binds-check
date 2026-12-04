@@ -23,7 +23,7 @@ def lua_keys():
     lua = shutil.which('lua') or shutil.which('luajit') or shutil.which('lua5.4') or shutil.which('lua5.1')
     if not lua:
         sys.exit('no lua interpreter (install lua) to read binds.lua')
-    out = subprocess.run([lua, '-e', STUB, os.path.join(HYPR, 'binds.lua')], capture_output=True, text=True)
+    out = subprocess.run([lua, '-', os.path.join(HYPR, 'binds.lua')], input=STUB, capture_output=True, text=True)   # stub on stdin, file = arg[1]
     if out.returncode:
         sys.exit('binds.lua failed under the stub: ' + out.stderr.strip())
     keys = set()

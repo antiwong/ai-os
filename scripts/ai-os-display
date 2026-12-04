@@ -38,7 +38,10 @@ exec 9>"${XDG_RUNTIME_DIR:-/tmp}/ai-os-display.lock"; flock 9      # serialise: 
 cur() { hyprctl monitors all -j; }
 is_internal() { case "$1" in eDP*|LVDS*|DSI*) return 0 ;; *) return 1 ;; esac; }
 internal_name() { cur | jq -r '[.[]|select(.name|test("^(eDP|LVDS|DSI)"))][0].name // empty'; }
-pick() { printf '%s\n' "$@" | fuzzel --dmenu --prompt "  " 2>/dev/null; }
+# Open menus on the focused screen: without --output fuzzel can land on a screen you are not looking at.
+menu_out() { hyprctl activeworkspace -j 2>/dev/null | jq -r '.monitor // empty'; }
+fz() { local o; o="$(menu_out)"; fuzzel --dmenu --prompt "  " ${o:+--output "$o"} "$@"; }
+pick() { printf '%s\n' "$@" | fz 2>/dev/null; }
 note() { notify-send -t 2500 "Displays" "$1" 2>/dev/null; echo "$1"; }
 
 # valid_scales <w> <h>: scales (1.00-3.00) where both logical dimensions are whole numbers
@@ -149,10 +152,10 @@ menu() {
       r="$(cur | jq -r --arg n "$m" '.[]|select(.name==$n)|.availableModes[]' | sed 's/Hz$//' | sort -t@ -k1,1Vr -k2,2nr | awk -F@ '!s[$1]++' | pick_lines)" || exit 0
       [ -n "$r" ] && set_mode "$m" "$r" ;;
     "Reset"*) rm -f "$STATE"; init_state; add_missing smart; apply; note "Reset to smart defaults" ;;
-    "Show status") status | fuzzel --dmenu --prompt "  " >/dev/null 2>&1 ;;
+    "Show status") status | fz >/dev/null 2>&1 ;;
   esac
 }
-pick_lines() { fuzzel --dmenu --prompt "  " 2>/dev/null; }
+pick_lines() { fz 2>/dev/null; }
 pick_monitor() { local list; list="$(cur | jq -r '.[]|select(.disabled|not)|"\(.name)  (\(.description))"')"; [ "$(echo "$list" | wc -l)" -le 1 ] && { echo "${list%% *}"; return; }; list="$(echo "$list" | pick_lines)" || return 1; echo "${list%% *}"; }
 
 case "${1:-menu}" in
