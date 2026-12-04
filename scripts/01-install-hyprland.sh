@@ -22,7 +22,7 @@ if command -v pacman >/dev/null; then
     # theming, fonts, viewers
     nwg-look ttf-jetbrains-mono-nerd imv
     # used by ai-os-* scripts
-    jq socat imagemagick fish tmux wtype libnotify
+    jq socat imagemagick fish tmux wtype libnotify lua
   )
 else
   # Ubuntu 26.04 names. Not packaged there: hyprsunset, satty (swappy is used instead), wiremix, bluetui (blueman is
@@ -37,7 +37,7 @@ else
     grim slurp swappy wl-clipboard cliphist wf-recorder
     brightnessctl playerctl pamixer pavucontrol network-manager-gnome power-profiles-daemon blueman
     nwg-look imv
-    jq socat imagemagick fish tmux wtype libnotify-bin lazygit btop
+    jq socat imagemagick fish tmux wtype libnotify-bin lazygit btop lua5.4
     podman timeshift
   )
 fi
