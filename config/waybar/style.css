@@ -106,7 +106,7 @@ window#waybar.empty #window { background: transparent; }
 #tray { padding: 0 10px; }
 #tray > * { margin: 0 3px; }
 #tray > .needs-attention { background: alpha(@red, 0.3); border-radius: 6px; }
-#cpu, #memory, #bluetooth, #network, #pulseaudio, #power-profiles-daemon, #battery {
+#cpu, #memory, #custom-dnd, #custom-nightlight, #bluetooth, #network, #pulseaudio, #power-profiles-daemon, #battery {
   font-family: "JetBrainsMono Nerd Font Propo", "Inter", sans-serif;
   font-size: 13.5px;
   padding: 0 7px;
@@ -117,6 +117,9 @@ window#waybar.empty #window { background: transparent; }
 #battery.critical { color: @red; }
 #battery.charging { color: @mauve; }
 #pulseaudio.muted { color: @dim; }
+#custom-dnd.on { color: @peach; }
+#custom-dnd.off, #custom-nightlight.off { color: @dim; }
+#custom-nightlight.on { color: @peach; }
 #power-profiles-daemon.performance { color: @red; }
 #power-profiles-daemon.power-saver { color: @dim; }
 #bluetooth.connected { color: @mauve; }

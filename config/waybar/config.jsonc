@@ -17,7 +17,7 @@
   "group/system": { "orientation": "horizontal", "modules": ["cpu", "memory"] },
   "group/status": {
     "orientation": "horizontal",
-    "modules": ["bluetooth", "network", "pulseaudio", "power-profiles-daemon", "battery"]
+    "modules": ["custom/dnd", "custom/nightlight", "bluetooth", "network", "pulseaudio", "power-profiles-daemon", "battery"]
   },
 
   "custom/menu": {
@@ -59,6 +59,22 @@
     "interval": 2,
     "on-click": "ai-os-claude-status jump",
     "on-click-right": "ai-os-fleet pick"
+  },
+  "custom/dnd": {
+    // Do not disturb (scripts/ai-os-dnd): bell with a line through it and the held count while on.
+    "exec": "ai-os-dnd status",
+    "return-type": "json",
+    "interval": 10,
+    "signal": 9,
+    "on-click": "ai-os-dnd toggle"
+  },
+  "custom/nightlight": {
+    // Night light (scripts/ai-os-nightlight, wlsunset). Hidden when wlsunset is not installed.
+    "exec": "ai-os-nightlight status",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 10,
+    "on-click": "ai-os-nightlight toggle"
   },
   "cpu": {
     "format": "󰓅  {usage}%",

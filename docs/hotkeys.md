@@ -21,6 +21,7 @@ Keys come from `config/hypr/binds.lua`, `config/hypr/input.lua` (gestures; Hyprl
 | `SUPER + SHIFT + M` | Displays menu: extend left/right, mirror, laptop-only/external-only, scale, resolution. Also: `SUPER + SPACE`, type "displays", Enter; or the system menu (`SUPER + ESCAPE`) |
 | `SUPER + D` | Dictation: press to listen, press again to type what you said |
 | `SUPER + N` | Quick note to Obsidian (Agent/Inbox.md); `SUPER + SHIFT + N` saves the clipboard |
+| `SUPER + CTRL + N` | Do not disturb on/off: hold notifications (critical ones still show) |
 | `SUPER + SHIFT + A` | Screenshot a region and send it to the Claude scratchpad |
 | `SUPER + CTRL + V` | Clipboard history picker |
 

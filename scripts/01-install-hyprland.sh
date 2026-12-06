@@ -22,7 +22,7 @@ if command -v pacman >/dev/null; then
     # theming, fonts, viewers
     nwg-look ttf-jetbrains-mono-nerd imv
     # desktop look: icons and UI font (cursors and folder colours: scripts/install-look.sh)
-    papirus-icon-theme inter-font unzip
+    papirus-icon-theme inter-font unzip wlsunset
     # used by ai-os-* scripts
     jq socat imagemagick fish tmux wtype libnotify lua
   )
@@ -39,7 +39,7 @@ else
     grim slurp swappy wl-clipboard cliphist wf-recorder
     brightnessctl playerctl pamixer pavucontrol network-manager-gnome power-profiles-daemon blueman
     nwg-look imv
-    papirus-icon-theme fonts-inter unzip   # desktop look (cursors and folder colours: scripts/install-look.sh)
+    papirus-icon-theme fonts-inter unzip wlsunset   # desktop look (cursors and folder colours: scripts/install-look.sh)
     jq socat imagemagick fish tmux wtype libnotify-bin lazygit btop lua5.4
     podman timeshift
   )

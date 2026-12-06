@@ -34,3 +34,12 @@ default-timeout=0
 # Claude sessions in Ghostty (term-title.sh): stay longer; click focuses that split
 [desktop-entry=com.mitchellh.ghostty]
 default-timeout=20000
+
+# Do not disturb (ai-os-dnd, SUPER+CTRL+N, bell in the bar): hold notifications and keep them until shown.
+# Last in the file so it wins over the timeouts above. Critical ones still show.
+[mode=do-not-disturb]
+invisible=1
+default-timeout=0
+
+[mode=do-not-disturb urgency=critical]
+invisible=0

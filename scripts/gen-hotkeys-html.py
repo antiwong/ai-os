@@ -28,9 +28,11 @@ SECTIONS = [
  ("`SUPER + SHIFT + C`", "Claude fleet: jump to a running session, or start one for a ready bd issue (own worktree + tmux window)"),
  ("`SUPER + ESCAPE`", "System menu (screenshot, update, lock, power)"),
  ("`SUPER + SHIFT + T`", "Theme switcher (Catppuccin Mocha/Latte, Gruvbox, Tokyo Night)"),
+ ("`SUPER + SHIFT + W`", "Next wallpaper (theme-coloured aurora variants, then ~/Pictures/Wallpapers)"),
  ("`SUPER + SHIFT + M`", "Displays menu: extend left/right, mirror, laptop-only/external-only, scale, resolution. Also: `SUPER + SPACE`, type \"displays\", Enter; or the system menu (`SUPER + ESCAPE`)"),
  ("`SUPER + D`", "Dictation: press to listen, press again to type what you said"),
  ("`SUPER + N`", "Quick note to Obsidian (Agent/Inbox.md); `SUPER + SHIFT + N` saves the clipboard"),
+ ("`SUPER + CTRL + N`", "Do not disturb on/off: hold notifications (critical ones still show)"),
  ("`SUPER + SHIFT + A`", "Screenshot a region and send it to the Claude scratchpad"),
  ("`SUPER + CTRL + V`", "Clipboard history picker")]),
 ("Windows", "Keys", [

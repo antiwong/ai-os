@@ -1,0 +1,21 @@
+#!/bin/sh
+# Do not disturb: mako mode "do-not-disturb" (config/mako/config) holds notifications instead of showing them;
+# critical ones still show. Switching it off shows the held ones, which stay until clicked.
+# A Claude session that waits still turns its workspace red in the bar (Hyprland urgent), so nothing is missed.
+# Usage: ai-os-dnd [toggle | on | off | status]   status prints JSON for waybar (custom/dnd, signal 9).
+mode=do-not-disturb
+is_on() { makoctl mode 2>/dev/null | grep -qx "$mode"; }
+refresh() { pkill -RTMIN+9 waybar 2>/dev/null; }
+case "${1:-status}" in
+  on) makoctl mode -a "$mode" >/dev/null; refresh ;;
+  off) makoctl mode -r "$mode" >/dev/null; refresh ;;
+  toggle) if is_on; then "$0" off; else "$0" on; fi ;;
+  status)
+    if is_on; then
+      n=$(makoctl list 2>/dev/null | grep -c '^Notification')
+      printf '{"text":"󰂛 %s","class":"on","tooltip":"Do not disturb: on, %s held\\nClick (or SUPER+CTRL+N) to show them"}\n' "$n" "$n"
+    else
+      printf '{"text":"󰂚","class":"off","tooltip":"Notifications on\\nClick (or SUPER+CTRL+N): do not disturb"}\n'
+    fi ;;
+  *) echo "usage: ai-os-dnd [toggle|on|off|status]" >&2; exit 2 ;;
+esac

@@ -79,17 +79,20 @@ docs/     this file, plan.md (decisions), updates.md (update + rollback), sandbo
 
 ### AI work layer
 - **Obsidian** (personal vault): `SUPER+N` quick-captures a line to `Agent/Inbox.md` (`SUPER+SHIFT+N` saves the clipboard). Agents get the `obsidian-agent` MCP server, which can read/write only `Agent/` (inbox, `Memory/`, README). Your existing notes, including the `AI` folder, are not exposed. The vault syncs via Obsidian Sync, so captures appear on your other devices.
-- **Models**: the MooVita models (GLM-4.5-Air on gpuws, Qwen3.8-27B) are reached through the LiteLLM gateway on `joma-worker3:4000` (Tailscale, OpenAI-compatible) that pi uses (`~/.pi/agent/models.json`, key in `~/.pi/agent/gateway.key`). Laptop-local models are parked: Ollama is set up (user service, Vulkan on the Radeon 780M) but disabled, and the 3B model that fits cannot drive an agent. See `docs/local-models.md`.
+- **Models**: the MooVita models are reached through the LiteLLM gateway on `joma-worker3:4000` (Tailscale, OpenAI-compatible), used by pi (`~/.pi/agent/models.json`, key in `~/.pi/agent/gateway.key`, one key per machine from the gateway's `scripts/new-key.sh`) and Open WebUI. Aliases: `glm-box` (gpuws; serves whichever model is under evaluation there, so check before relying on it), `local`, `qwen-fukeong` and `qwen-joma`. Laptop-local models are parked: Ollama is set up (user service, Vulkan on the Radeon 780M) but disabled, and the 3B model that fits cannot drive an agent. See `docs/local-models.md`.
 - **Chat** (`ai-os-webui`, or SUPER+SPACE → "chat"): Open WebUI on `http://127.0.0.1:3000`, a rootless podman quadlet (`config/containers/open-webui.container`, slim image pinned to v0.13.5, about 340 MB RAM). Its only model source is the joma-worker3 gateway; the key is a podman secret made from pi's key file (`ai-os-webui key` refreshes it). No login (localhost only), Ollama off, offline mode (no update checks, downloads or telemetry), so built-in document search (RAG) is not available. Chats live in the podman volume `open-webui`.
 - **Dictation** (`SUPER+D`): `ai-os-dictate` (whisper.cpp `base.en`) exists but voice is **deferred** by the user; pipeline verified on silence only.
 
 ### Look
-- **Terminal**: Ghostty uses JetBrainsMono Nerd Font Mono, a non-blinking cursor and 95% opacity. Each pane gets a very faint tint that is a small mix of the active theme's base and accent colours (it used to be eight hardcoded hues, including browns, that ignored the theme).
-- **Prompt**: custom two-line fish prompt (`config/fish/functions/fish_prompt.fish`): path, git branch with ahead/behind and staged/changed/untracked counts, python venv, slow-command duration, failure status, and a `❯` that turns red after an error. Syntax highlighting and autosuggestion colours also follow the theme.
-- **Wallpaper**: a soft "aurora" generated per theme by `ai-os-wallpaper` (ImageMagick, about 12 s once per theme, cached as a ~290 KB JPEG).
-- Switching a theme updates all of this live: fish colours are universal variables, so open shells repaint at the next prompt. Shells started before a change keep their old pane tint.
-
-- **Desktop effects**: macOS-style rounding (12), large soft shadows, frosted blur behind the bar/launcher/notifications, spring animations, Inter-first font in the bar (Inter is not installed yet, so Noto Sans is used; install `inter-font`). On battery, blur, shadows and animations are switched off (see Power).
+- **One dark palette**: Catppuccin Mocha everywhere by default (`ai-os-theme`, `SUPER+SHIFT+T`). Terminals stay dark in every theme, so ssh sessions keep their colours.
+- **Terminal**: Ghostty with Iosevka Term Nerd Font, 92% opaque over Hyprland blur. Each window, tab or split can carry a faint tint (`tint`, `config/zsh/ghostty-tint.zsh`) so work is easy to tell apart.
+- **Prompt**: zsh uses the powerlevel10k lean prompt with Catppuccin colours on top (`config/zsh/p10k-catppuccin.zsh`); fish keeps its own two-line prompt (`config/fish/functions/fish_prompt.fish`).
+- **Bar**: a floating waybar pill with workspace app icons, a red pulse on a workspace where Claude waits, and a Claude session counter (`ai-os-claude-status`: click to jump to a waiting session).
+- **Apps**: Catppuccin GTK 3/4 theme with mauve accent, Kvantum Catppuccin for Qt apps, Papirus icons with Catppuccin folder colours, Catppuccin cursors and the Inter UI font. All installed by `scripts/install-look.sh` (downloads are checksum-pinned) and switched per theme by `ai-os-theme`.
+- **Wallpaper**: a soft "aurora" generated from the theme palette by `ai-os-wallpaper`; `SUPER+SHIFT+W` cycles through five variants, then any images in `~/Pictures/Wallpapers`.
+- **Lock screen and notifications**: hyprlock shows the blurred desktop, a large clock and a round password field; mako notifications are rounded, group repeats and use a red border for critical ones. Do not disturb (`SUPER+CTRL+N` or the bell in the bar, `ai-os-dnd`) holds notifications until switched off; critical ones still show, and a waiting Claude session still turns its workspace red.
+- **Night light**: `ai-os-nightlight` runs wlsunset at login (warm 4000 K from 19:00 to 07:00; change in `~/.config/ai-os/nightlight.conf`). The moon/sun in the bar switches it off and on, and the choice is kept.
+- **Desktop effects**: rounding 12, soft shadows, blur behind see-through windows and the bar/launcher/notifications, a slowly turning gradient border and light dimming of unfocused windows, spring animations. Alerts never take the focus (`misc:focus_on_activate = false`). On battery, blur, shadows and animations are switched off (see Power).
 
 ### Power (laptop battery)
 - `ai-os-power status` prints battery health, discharge draw, runtime estimate, profile and top CPU users. `ai-os-power watch` (autostarted by Hyprland) switches to the `power-saver` profile with effects off when you unplug, and back to `balanced` with effects on when you plug in. On hyprlang the mode is written to `~/.config/ai-os/power.conf`, which `hyprland.conf` sources last; `look.lua` reads the AC state at every load. Either way a Hyprland reload keeps the mode. Without a battery (desktop) only the effects are set and the power profile is left alone; on nouveau, blur is always off.
@@ -132,12 +135,21 @@ docs/     this file, plan.md (decisions), updates.md (update + rollback), sandbo
 - Several pieces were verified by running them, but not every hotkey was pressed on the real keyboard; see commit messages and bead close reasons for what was and was not tested.
 
 ## 8. Roadmap (open beads)
+Beads in this repo's database (`bd ready`):
+
 | Bead | Item |
 |---|---|
-| ai-os-atz | Battery life (in progress): remaining levers are small; panel power saving is blocked (see Power) |
+| ai-os-ql4.7 | Ubuntu desktop: real login test on both 4K screens (`scripts/06-manual-checks.sh`) |
+| ai-os-ijp | Verify the Ubuntu-side look changes on the CachyOS laptop (Hyprland 0.57 Lua config) |
+| ai-os-e39 | Catppuccin login screen (deferred: GDM has no supported theming) |
+
+Tracked on the CachyOS laptop's beads database, not yet synced here:
+
+| Bead | Item |
+|---|---|
+| ai-os-atz | Battery life: remaining levers are small; panel power saving is blocked (see Power) |
 | ai-os-6uj.7 | Evaluate OpenCode / aider as model-agnostic agents |
 | ai-os-6yv.3 | Voice dictation (deferred; built, untested on a real voice) |
-| ai-os-6yv.2 | Open WebUI on localhost (deferred until the model proxy exists) |
 | ai-os-x51 | GitHub MCP server (needs a token) |
 
 Local models are bounded by shared memory on the iGPU; expect small quantised models (3-4B), not 70B.

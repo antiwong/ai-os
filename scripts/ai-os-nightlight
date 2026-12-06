@@ -1,0 +1,30 @@
+#!/bin/sh
+# Night light: wlsunset warms the screen from sunset to sunrise (fixed times, no location lookup).
+# Usage: ai-os-nightlight [start | toggle | status]
+#   start   at login (autostart): runs wlsunset unless switched off with toggle
+#   toggle  off (remembered across logins) / on again
+#   status  JSON for waybar (custom/nightlight, signal 10); empty when wlsunset is not installed
+# Times and temperature: AI_OS_NIGHT="19:00 07:00 4000" in ~/.config/ai-os/nightlight.conf (sunset sunrise kelvin).
+STATE="$HOME/.config/ai-os/nightlight-off"
+CONF="$HOME/.config/ai-os/nightlight.conf"
+AI_OS_NIGHT="19:00 07:00 4000"
+[ -f "$CONF" ] && . "$CONF"
+set -- "${1:-status}" $AI_OS_NIGHT
+refresh() { pkill -RTMIN+10 waybar 2>/dev/null; }
+run() { pgrep -x wlsunset >/dev/null || setsid -f wlsunset -s "$2" -S "$3" -t "$4" -T 6500 >/dev/null 2>&1; }
+case "$1" in
+  start) command -v wlsunset >/dev/null && [ ! -f "$STATE" ] && run "$@"; refresh ;;
+  toggle)
+    command -v wlsunset >/dev/null || { notify-send "Night light" "wlsunset is not installed (sudo apt install wlsunset)"; exit 1; }
+    if pgrep -x wlsunset >/dev/null; then pkill -x wlsunset; mkdir -p "${STATE%/*}"; touch "$STATE"
+    else rm -f "$STATE"; run "$@"; fi
+    refresh ;;
+  status)
+    command -v wlsunset >/dev/null || { echo '{"text":""}'; exit 0; }
+    if pgrep -x wlsunset >/dev/null; then
+      printf '{"text":"󰖔","class":"on","tooltip":"Night light on: warm (%sK) from %s to %s\\nClick to switch off"}\n' "$4" "$2" "$3"
+    else
+      printf '{"text":"󰖙","class":"off","tooltip":"Night light off\\nClick to switch on"}\n'
+    fi ;;
+  *) echo "usage: ai-os-nightlight [start|toggle|status]" >&2; exit 2 ;;
+esac
