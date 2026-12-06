@@ -90,8 +90,9 @@ font-thicken = false
 # ssh: send TERM=xterm-256color so hosts without the xterm-ghostty terminfo (the buses) get working keys
 shell-integration-features = ssh-env
 
-# start zsh in Ghostty (login shell stays fish)
-command = /usr/bin/zsh
+# start zsh in Ghostty (login shell stays fish), each surface in its own tmux session (scripts/ai-os-term-shell) so
+# agents can read and type into it (ai-os-term ls | peek | send). Plain zsh where the script is not linked yet.
+command = shell:[ -x "$HOME/.local/bin/ai-os-term-shell" ] && exec "$HOME/.local/bin/ai-os-term-shell"; exec /usr/bin/zsh
 
 # --- AI sessions ---
 # when Claude rings the bell (needs input / done): highlight the taskbar, 🔔 in the tab title, border on that split

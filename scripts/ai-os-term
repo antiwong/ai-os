@@ -1,0 +1,18 @@
+#!/bin/bash
+# Read and drive Ghostty terminals (each runs in a tmux session via ai-os-term-shell), and any other tmux session.
+#   ai-os-term ls                    sessions: name, window title, running command, directory
+#   ai-os-term peek <session> [n]    last n lines of its screen (default 40)
+#   ai-os-term send <session> <text> type the text and press Enter
+#   ai-os-term keys <session> <key>  send tmux keys, e.g. C-c, Escape, Up
+#   ai-os-term focus <session>       raise its Ghostty window
+set -eu
+t() { printf '=%s:' "$1"; }   # exact session name, its active window/pane
+case "${1:-ls}" in
+  ls)    tmux list-panes -a -F '#{session_name}	#{pane_title}	#{pane_current_command}	#{pane_current_path}' 2>/dev/null \
+           | awk -F'\t' '!seen[$1]++' | column -t -s $'\t' ;;
+  peek)  tmux capture-pane -p -J -t "$(t "$2")" -S "-${3:-40}" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' ;;
+  send)  s=$2; shift 2; tmux send-keys -t "$(t "$s")" -l -- "$*"; tmux send-keys -t "$(t "$s")" Enter ;;
+  keys)  s=$2; shift 2; tmux send-keys -t "$(t "$s")" "$@" ;;
+  focus) ai-os-hypr focus-title ".* · $2\$" ;;
+  *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

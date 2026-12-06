@@ -1,0 +1,17 @@
+#!/bin/sh
+# Ghostty's command (config.ghostty): every window, tab and split runs the shell inside its own tmux session
+# t1, t2, ... so an agent can read and type into any terminal (ai-os-term ls | peek | send). The session ends
+# when its Ghostty window closes (destroy-unattached) and shows no status bar, so it looks like a plain terminal.
+# Falls back to the plain shell if tmux is missing or fails.
+SH=/usr/bin/zsh; [ -x "$SH" ] || SH="${SHELL:-/bin/sh}"
+command -v tmux >/dev/null 2>&1 || exec "$SH" -l
+unset TMUX TMUX_PANE   # a Ghostty started from inside tmux must not nest
+n=1
+while [ "$n" -le 200 ]; do   # -d -s fails on a duplicate name, so parallel windows never share a session
+  if tmux new-session -d -s "t$n" -c "$PWD" -e AI_OS_GHOSTTY=1 2>/dev/null; then   # AI_OS_GHOSTTY: ghostty-tint.zsh
+    # destroy-unattached only after attaching: set on a detached session, tmux ends it at once
+    exec tmux attach-session -t "=t$n" \; set-option status off \; set-option destroy-unattached on
+  fi
+  n=$((n + 1))
+done
+exec "$SH" -l
