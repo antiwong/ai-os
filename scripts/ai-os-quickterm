@@ -1,0 +1,11 @@
+#!/bin/sh
+# F12 quick terminal. Ghostty builds that export the toggle-quick-terminal D-Bus action (CachyOS) drop their own
+# quick terminal from the top. Builds without it (Ubuntu's 1.3.1, whose global keybinds also fail: the portal
+# reports "An app id is required") get a Hyprland scratchpad instead: a floating Ghostty on special workspace
+# "quickterm" (rules.conf / rules.lua), launched on first press and toggled after that; the shell keeps running.
+gdbus call --session --dest com.mitchellh.ghostty --object-path /com/mitchellh/ghostty \
+  --method org.gtk.Actions.Activate toggle-quick-terminal '[]' '{}' >/dev/null 2>&1 && exit 0
+if hyprctl clients -j | jq -e '.[]|select(.class=="ai-os.quickterm")' >/dev/null; then
+  exec ai-os-hypr toggle-special quickterm
+fi
+setsid -f ghostty --gtk-single-instance=false --class=ai-os.quickterm --title="Quick terminal" >/dev/null 2>&1

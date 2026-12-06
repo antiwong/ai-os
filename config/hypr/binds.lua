@@ -16,7 +16,7 @@ hl.bind(mod .. " + G",         hl.dsp.exec_cmd(terminal .. " -e lazygit"))
 -- lazydocker is not packaged everywhere (Ubuntu): say so instead of flashing an empty terminal
 hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd("sh -c 'command -v lazydocker >/dev/null && exec " .. terminal .. " -e lazydocker; notify-send \"lazydocker is not installed\" \"See github.com/jesseduffield/lazydocker\"'"))
 -- Quick terminal: F12 drops a Ghostty terminal from the top (toggle; hides when it loses focus)
-hl.bind("F12",               hl.dsp.exec_cmd("gdbus call --session --dest com.mitchellh.ghostty --object-path /com/mitchellh/ghostty --method org.gtk.Actions.Activate toggle-quick-terminal [] {}"))
+hl.bind("F12",               hl.dsp.exec_cmd("ai-os-quickterm"))
 
 -- System menu (screenshot, update, lock, power)
 hl.bind(mod .. " + ESCAPE",    hl.dsp.exec_cmd("ai-os-menu"))

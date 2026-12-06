@@ -15,6 +15,16 @@ hl.window_rule({
     center = true,
 })
 
+-- Quick terminal fallback (scripts/ai-os-quickterm, F12): floating, top of the screen, on special:quickterm
+hl.window_rule({
+    name = "quickterm",
+    match = { class = "^ai-os[.]quickterm$" },
+    workspace = "special:quickterm",
+    float = true,
+    size = "monitor_w*0.9 monitor_h*0.45",
+    center = true,   -- rules.conf places it at the top; a Lua move key is not verified on 0.57 (this path is unused there)
+})
+
 -- Floating TUI popups launched from waybar (scripts/ai-os-popup)
 hl.window_rule({
     name = "tui-popup",

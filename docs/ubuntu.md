@@ -42,6 +42,11 @@ proprietary driver (nvidia-driver-580), two 4K monitors (DP-2, HDMI-A-1), ext4 r
   can resume to a black screen.
 - **Shared settings with GNOME**: `ai-os-theme` changes GTK colour scheme and theme only when run inside Hyprland,
   because gsettings are shared with the GNOME session.
+- **F12 quick terminal**: Ubuntu's Ghostty 1.3.1 has no `toggle-quick-terminal` D-Bus action, and its `global:`
+  keybinds fail (the GlobalShortcuts portal answers "An app id is required"). `ai-os-quickterm` tries the D-Bus action
+  first and otherwise toggles a floating Ghostty on the special workspace `quickterm` at the top of the screen.
+- **Pane tints in zsh**: `config/zsh/ghostty-tint.zsh` (sourced from `~/.zshrc`) gives each new Ghostty pane a random
+  colour tint; `tint <name>` (red, peach, yellow, green, teal, blue, mauve, pink) sets one to group work by colour.
 - **Laptop-only pieces** (`ai-os-panel`, battery mode, trackpad gestures, brightness keys) do nothing here.
 
 ## Status
