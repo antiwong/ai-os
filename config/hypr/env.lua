@@ -1,5 +1,14 @@
-hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_SIZE", "24")
+-- Cursor: Catppuccin (xcursor + hyprcursor in ~/.local/share/icons, from scripts/install-look.sh).
+-- ai-os-theme writes the current theme's cursor to ~/.config/ai-os/theme/cursor.lua; Mocha until then.
+-- A missing theme falls back to the default cursor.
+local okc, cur = pcall(dofile, os.getenv("HOME") .. "/.config/ai-os/theme/cursor.lua")
+if not okc or type(cur) ~= "table" then cur = {} end
+local cursor_theme = cur.theme or "catppuccin-mocha-dark-cursors"
+local cursor_size = cur.size or "24"
+hl.env("XCURSOR_THEME", cursor_theme)
+hl.env("HYPRCURSOR_THEME", cursor_theme)
+hl.env("XCURSOR_SIZE", cursor_size)
+hl.env("HYPRCURSOR_SIZE", cursor_size)
 -- Wayland hints for toolkits/Electron apps (Chrome, Obsidian, VS Code)
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")

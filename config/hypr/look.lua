@@ -9,7 +9,8 @@ local f = io.open("/sys/class/power_supply/AC/online", "r")
 if f then on_ac = (f:read("*l") == "1"); f:close() end
 hl.config({
     general = {
-        gaps_in = 6, gaps_out = 12, border_size = 1,
+        -- border 2 px so the focused window's border still reads at scale 1.25 with four windows per screen
+        gaps_in = 6, gaps_out = 12, border_size = 2,
         col = {
             active_border   = { colors = t.active, angle = 45 },
             inactive_border = t.inactive,
@@ -21,6 +22,8 @@ hl.config({
     decoration = {
         rounding = 12,
         active_opacity = 1.0, inactive_opacity = 0.96,
+        -- unfocused windows a touch darker, so the focused one stands out; light apps (Chrome, Obsidian) stay readable
+        dim_inactive = true, dim_strength = 0.12,
         -- macOS-style: large, soft, slightly offset shadow
         shadow = { enabled = on_ac, range = 40, render_power = 3, color = 0x55000000, offset = "0 12" },
         -- frosted-glass blur behind translucent windows
@@ -36,7 +39,14 @@ hl.config({
 hl.curve("easeOutQuint", { type = "bezier", points = { {0.23, 1}, {0.32, 1} } })
 hl.curve("spring",       { type = "bezier", points = { {0.34, 1.35}, {0.64, 1} } })
 hl.curve("quick",        { type = "bezier", points = { {0.15, 0}, {0.1, 1} } })
+hl.curve("steady",       { type = "bezier", points = { {0, 0}, {1, 1} } })
 hl.animation({ leaf = "global",     enabled = true, speed = 10,  bezier = "easeOutQuint" })
 hl.animation({ leaf = "windows",    enabled = true, speed = 4,   bezier = "easeOutQuint", style = "popin 85%" })
 hl.animation({ leaf = "fade",       enabled = true, speed = 3,   bezier = "quick" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 4,   bezier = "spring",       style = "slide" })
+-- the focused window's gradient border turns slowly: one full turn every 15 s (speed is in tenths of a second).
+-- On battery animations = { enabled = on_ac } above switches this off too.
+hl.animation({ leaf = "borderangle", enabled = true, speed = 150, bezier = "steady",       style = "loop" })
+
+-- never dim a fullscreen window (a video left playing on one screen while you work on the other)
+hl.window_rule({ name = "no-dim-fullscreen", match = { fullscreen = true }, no_dim = true })

@@ -21,6 +21,8 @@ if command -v pacman >/dev/null; then
     brightnessctl playerctl pamixer wiremix bluetui network-manager-applet
     # theming, fonts, viewers
     nwg-look ttf-jetbrains-mono-nerd imv
+    # desktop look: icons and UI font (cursors and folder colours: scripts/install-look.sh)
+    papirus-icon-theme inter-font unzip
     # used by ai-os-* scripts
     jq socat imagemagick fish tmux wtype libnotify lua
   )
@@ -37,6 +39,7 @@ else
     grim slurp swappy wl-clipboard cliphist wf-recorder
     brightnessctl playerctl pamixer pavucontrol network-manager-gnome power-profiles-daemon blueman
     nwg-look imv
+    papirus-icon-theme fonts-inter unzip   # desktop look (cursors and folder colours: scripts/install-look.sh)
     jq socat imagemagick fish tmux wtype libnotify-bin lazygit btop lua5.4
     podman timeshift
   )
@@ -81,5 +84,8 @@ if [ -d /sys/module/nouveau ]; then
   sudo systemctl daemon-reload
   sudo systemctl enable --now nouveau-reclock.service
 fi
+
+echo "==> desktop look: Catppuccin cursors and folder colours (user-level)"
+"$(dirname "$0")/install-look.sh" --user || echo "    install-look.sh failed; run it again later"
 
 echo "==> done. Run scripts/03-verify.sh, then log out and pick 'Hyprland (uwsm-managed)' in the session menu."

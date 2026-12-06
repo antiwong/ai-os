@@ -1,0 +1,43 @@
+#!/bin/bash
+# Claude sessions waiting for you, for the waybar module custom/claude.
+#   ai-os-claude-status          print waybar JSON: text, tooltip, class ("waiting" if any ⏳, else "done")
+#   ai-os-claude-status jump     show the first waiting session (else the first done one) in Ghostty
+# State comes from the tmux window option @claude_state (⚙ working, ⏳ waiting, ✅ done), set by
+# config/claude/hooks/term-title.sh in every tmux window that runs Claude: the Ghostty sessions t1, t2, ...
+# (ai-os-term-shell) and the fleet sessions agents-<repo>. One tmux call, nothing else; prints an empty
+# text (module hidden) when nothing waits or is done, or when the tmux server is not running.
+set -u
+shopt -u patsub_replacement 2>/dev/null   # bash 5.2: "&" in ${s//x/y} replacements stays literal
+
+rows() {   # "<state>\t<session>:<window name>\t<session>\t<window index>", waiting first
+  tmux list-windows -a -f '#{@claude_state}' \
+    -F '#{@claude_state}	#{session_name}:#{window_name}	#{session_name}	#{window_index}' 2>/dev/null \
+    | awk -F'\t' '$1=="⏳"{print; next} $1=="✅"{d[++n]=$0} END{for(i=1;i<=n;i++) print d[i]}'
+}
+
+if [ "${1:-}" = jump ]; then
+  IFS=$'\t' read -r _ _ s w < <(rows) || exit 0
+  tmux select-window -t "=$s:$w" 2>/dev/null
+  # same as ai-os-fleet focus: raise the Ghostty window showing the session (title ends in
+  # " · <session>"), or open one attached to it when no client is attached
+  if [ "$(tmux display -p -t "=$s:" '#{session_attached}' 2>/dev/null)" -gt 0 ] 2>/dev/null; then
+    ai-os-hypr focus-title ".* · $s\$"
+  else setsid -f ghostty -e tmux attach -t "=$s" >/dev/null 2>&1; fi
+  exit 0
+fi
+
+esc() {   # JSON string + Pango markup (waybar tooltips are markup)
+  local s=${1//&/&amp;}; s=${s//</&lt;}; s=${s//>/&gt;}; s=${s//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "$s"; }
+waiting=0; done=0; tip=""
+while IFS=$'\t' read -r st name _ _; do
+  case "$st" in ⏳) waiting=$((waiting + 1)) ;; ✅) done=$((done + 1)) ;; *) continue ;; esac
+  tip+="\\n$st  $(esc "$name")"
+done < <(rows)
+
+if [ $((waiting + done)) -eq 0 ]; then echo '{"text":"","class":"idle"}'; exit 0; fi
+text="󰚩"; class=done
+[ "$waiting" -gt 0 ] && { text+="  󰂞 $waiting"; class=waiting; }
+[ "$done" -gt 0 ] && text+="  󰄬 $done"
+head="Claude: $waiting waiting, $done done"
+printf '{"text":"%s","tooltip":"%s\\n%s\\n\\nClick: show the first %s session\\nRight-click: fleet picker","class":"%s"}\n' \
+  "$text" "$head" "${tip#\\n}" "$( [ "$class" = waiting ] && echo waiting || echo done )" "$class"

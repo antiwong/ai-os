@@ -47,6 +47,9 @@ proprietary driver (nvidia-driver-580), two 4K monitors (DP-2, HDMI-A-1), ext4 r
   first and otherwise toggles a floating Ghostty on the special workspace `quickterm` at the top of the screen.
 - **Pane tints in zsh**: `config/zsh/ghostty-tint.zsh` (sourced from `~/.zshrc`) gives each new Ghostty pane a random
   colour tint; `tint <name>` (red, peach, yellow, green, teal, blue, mauve, pink) sets one to group work by colour.
+- **Cursor, icons, UI font**: `scripts/install-look.sh` installs Papirus and Inter (sudo, only if missing), then the
+  Catppuccin cursors and Catppuccin-coloured Papirus folder themes into `~/.local/share/icons` (no sudo).
+  `ai-os-theme` picks the cursor, icon theme and folder colour per theme.
 - **Laptop-only pieces** (`ai-os-panel`, battery mode, trackpad gestures, brightness keys) do nothing here.
 
 ## Status

@@ -29,6 +29,28 @@ mixhex() { # mixhex <from> <to> <percent-of-to>
   done; printf '%s' "$out"; }
 c[dim]="$(mixhex "${c[base]}" "${c[text]}" 45)"
 
+# Desktop chrome per theme: cursor, icon theme (Papirus + Catppuccin folder colour overlay) and UI font.
+# Installed by scripts/install-look.sh; any piece that is missing is skipped without a message.
+case "$theme" in
+  catppuccin-latte) cursor=catppuccin-latte-light-cursors; iconbase=Papirus-Light; folders=cat-latte-mauve ;;
+  gruvbox-dark)     cursor=catppuccin-mocha-dark-cursors;  iconbase=Papirus-Dark;  folders=cat-mocha-peach ;;
+  tokyo-night)      cursor=catppuccin-mocha-dark-cursors;  iconbase=Papirus-Dark;  folders=cat-mocha-blue ;;
+  *) if [ "${c[mode]}" = light ]; then cursor=catppuccin-latte-light-cursors; iconbase=Papirus-Light; folders=cat-latte-mauve
+     else cursor=catppuccin-mocha-dark-cursors; iconbase=Papirus-Dark; folders=cat-mocha-mauve; fi ;;
+esac
+cursor_size=24
+icondir() { local d; for d in "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons; do
+  [ -f "$d/$1/index.theme" ] && { printf '%s' "$d/$1"; return 0; }; done; return 1; }
+icondir "$cursor" >/dev/null || cursor=""
+icons=""; iconpath=""
+if icondir "$iconbase" >/dev/null; then
+  icons="$iconbase"; icondir "$iconbase-$folders" >/dev/null && icons="$iconbase-$folders"
+  for t in "$icons" "$iconbase" Papirus; do d="$(icondir "$t")" || continue
+    case ":$iconpath" in *":$d:"*) ;; *) iconpath+="$d:" ;; esac; done
+fi
+c[icons]="${icons:-hicolor}"                                  # fuzzel icon-theme
+c[iconpath]="${iconpath}/usr/share/icons/hicolor:/usr/share/pixmaps"   # mako icon-path (no theme inheritance there)
+
 render() { # template -> output
   local sedargs=() k
   for k in "${!c[@]}"; do sedargs+=(-e "s|@@$k@@|${c[$k]}|g"); done
@@ -40,6 +62,15 @@ render fuzzel.ini    "$GEN/fuzzel.ini"
 render hyprlock.conf "$GEN/hyprlock.conf"
 render hypr.lua      "$GEN/hypr.lua"     # Hyprland 0.57+ (Lua config)
 render hypr.conf     "$GEN/hypr.conf"    # Hyprland 0.53 (hyprlang config)
+# Cursor for apps started later (env) and for Hyprland itself at startup; ai-os-theme also sets it live below.
+# config/hypr/env.conf and env.lua hold the Mocha default; these override it.
+if [ -n "$cursor" ]; then
+  printf 'env = XCURSOR_THEME,%s\nenv = HYPRCURSOR_THEME,%s\nenv = XCURSOR_SIZE,%s\nenv = HYPRCURSOR_SIZE,%s\n' \
+    "$cursor" "$cursor" "$cursor_size" "$cursor_size" >> "$GEN/hypr.conf"
+  printf 'return { theme = "%s", size = "%s" }\n' "$cursor" "$cursor_size" > "$GEN/cursor.lua"
+else
+  echo 'return {}' > "$GEN/cursor.lua"
+fi
 render swayosd.css   "$GEN/swayosd.css"
 render tmux          "$GEN/tmux.conf"
 render fish.fish     "$GEN/fish.fish"
@@ -99,6 +130,13 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     [ -d "$d/${c[gtk]}" ] && { gsettings set org.gnome.desktop.interface gtk-theme "${c[gtk]}" 2>/dev/null; break; }
   done
   command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme "${c[qt]}" >/dev/null 2>&1
+  if [ -n "$cursor" ]; then
+    gsettings set org.gnome.desktop.interface cursor-theme "$cursor" 2>/dev/null
+    gsettings set org.gnome.desktop.interface cursor-size "$cursor_size" 2>/dev/null
+    hyprctl setcursor "$cursor" "$cursor_size" >/dev/null 2>&1
+  fi
+  [ -n "$icons" ] && gsettings set org.gnome.desktop.interface icon-theme "$icons" 2>/dev/null
+  fc-list -q 'Inter' 2>/dev/null && gsettings set org.gnome.desktop.interface font-name 'Inter 11' 2>/dev/null
 fi
 hyprctl reload >/dev/null 2>&1
 notify-send "Theme" "${c[name]}" 2>/dev/null

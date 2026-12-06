@@ -1,16 +1,24 @@
-// Waybar for ai-os (Omarchy-style): floating bar; menu, workspaces and window title left,
-// clock centre, status right. Margins and rounding match Hyprland gaps_out/rounding (look.conf).
+// Waybar for ai-os (Omarchy-style): a floating bar of rounded pills. Left: menu, workspaces (an icon per
+// window, red when a window asks for attention, e.g. a Claude session waiting), window title. Centre: clock.
+// Right: Claude sessions waiting/done, tray, system, connectivity and power. Colours come from the theme
+// (style.css imports ~/.config/ai-os/theme/waybar.css). Margins match Hyprland gaps_out (look.conf).
 {
   "layer": "top",
   "position": "top",
-  "height": 40,
-  "margin-top": 10,
+  "height": 36,
+  "margin-top": 8,
   "margin-left": 12,
   "margin-right": 12,
   "spacing": 0,
   "modules-left": ["custom/menu", "hyprland/workspaces", "hyprland/window"],
   "modules-center": ["clock"],
-  "modules-right": ["tray", "cpu", "memory", "bluetooth", "network", "pulseaudio", "power-profiles-daemon", "battery"],
+  "modules-right": ["custom/claude", "tray", "group/system", "group/status"],
+
+  "group/system": { "orientation": "horizontal", "modules": ["cpu", "memory"] },
+  "group/status": {
+    "orientation": "horizontal",
+    "modules": ["bluetooth", "network", "pulseaudio", "power-profiles-daemon", "battery"]
+  },
 
   "custom/menu": {
     "format": "",
@@ -18,7 +26,21 @@
     "on-click": "ai-os-menu"
   },
   "hyprland/workspaces": {
-    "format": "{name}",
+    // number, then one glyph per window (Nerd Font). Classes from `hyprctl clients -j`.
+    "format": "<span alpha='60%'>{name}</span>  {windows}",
+    "format-window-separator": "  ",
+    "window-rewrite-default": "",
+    "window-rewrite": {
+      "class<com.mitchellh.ghostty>": "",
+      "class<ai-os\\..*>": "",
+      "class<google-chrome|chromium|Google-chrome>": "",
+      "class<md.obsidian.Obsidian|obsidian>": "󰠮",
+      "class<code|Code|code-oss|code-url-handler>": "󰨞",
+      "class<Slack|slack>": "󰒱",
+      "class<org.kde.dolphin|org.gnome.Nautilus|dolphin|nautilus>": "󰉋",
+      "class<org.pulseaudio.pavucontrol|pavucontrol>": "󰕾",
+      "class<com.anthropic.Claude|Claude>": "󰚩"
+    },
     "on-click": "activate",
     "on-scroll-up": "ai-os-hypr workspace m-1",
     "on-scroll-down": "ai-os-hypr workspace m+1"
@@ -27,6 +49,16 @@
     "format": "{title}",
     "max-length": 60,
     "separate-outputs": true
+  },
+  "custom/claude": {
+    // Claude sessions waiting for you / done (tmux @claude_state, see scripts/ai-os-claude-status).
+    // Click: show the first waiting one (its tmux window selected, its Ghostty window raised, or opened
+    // when detached). Right-click: the fleet picker. Hidden while nothing waits and nothing is done.
+    "exec": "ai-os-claude-status",
+    "return-type": "json",
+    "interval": 2,
+    "on-click": "ai-os-claude-status jump",
+    "on-click-right": "ai-os-fleet pick"
   },
   "cpu": {
     "format": "󰓅  {usage}%",

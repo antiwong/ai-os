@@ -1,3 +1,5 @@
+# Icon folders to search (mako does not follow icon theme inheritance, so parents are listed too)
+icon-path=@@iconpath@@
 background-color=#@@base@@ee
 text-color=#@@text@@
 border-color=#@@accent@@

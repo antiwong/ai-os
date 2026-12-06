@@ -55,8 +55,8 @@
 theme = Catppuccin Mocha
 font-family = IosevkaTerm Nerd Font Mono
 font-size = 11
-window-padding-x = 10
-window-padding-y = 8
+window-padding-x = 12
+window-padding-y = 10
 background-opacity = 1
 background-blur = false
 cursor-style = bar
@@ -74,7 +74,8 @@ window-subtitle = working-directory
 gtk-wide-tabs = true
 gtk-custom-css = ~/.config/ghostty/frame.css
 split-divider-color = #cba6f7
-unfocused-split-opacity = 0.9
+# unfocused splits fade a little towards the background, so the active split inside one window is clear
+unfocused-split-opacity = 0.85
 unfocused-split-fill = #11111b
 window-padding-color = extend
 selection-background = #45475a
