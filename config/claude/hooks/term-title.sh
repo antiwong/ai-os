@@ -20,6 +20,13 @@ in_tmux=0; [ -n "${TMUX_PANE:-}" ] && command -v tmux >/dev/null && in_tmux=1
 ntype=$(j .notification_type)
 tstate() { [ "$in_tmux" = 1 ] || return 0
   if [ -n "$1" ]; then tmux set -w -t "$TMUX_PANE" @claude_state "$1"; else tmux set -wu -t "$TMUX_PANE" @claude_state; fi 2>/dev/null; }
+# @claude_session (pane option): this pane's Claude session id, saved by ai-os-session for restore after login
+if [ "$in_tmux" = 1 ]; then
+  case "$event" in
+    SessionStart|UserPromptSubmit) tmux set -p -t "$TMUX_PANE" @claude_session "$sid" 2>/dev/null;;
+    SessionEnd) tmux set -pu -t "$TMUX_PANE" @claude_session 2>/dev/null;;
+  esac
+fi
 case "$event" in
   SessionStart|UserPromptSubmit|PostToolUse) tstate "⚙";;
   Stop) tstate "✅";;

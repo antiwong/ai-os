@@ -9,6 +9,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("mako")
     -- warmer screen at night (wlsunset; off if switched off from the bar)
     hl.exec_cmd("ai-os-nightlight start")
+    -- reopen last session's terminals (and Claude sessions) on their workspaces, then keep the record up to date
+    hl.exec_cmd("sh -c 'sleep 4; ai-os-session restore; exec ai-os-session watch'")
     hl.exec_cmd("swayosd-server")
     hl.exec_cmd("nm-applet --indicator")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")

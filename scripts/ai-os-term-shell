@@ -6,9 +6,17 @@
 SH=/usr/bin/zsh; [ -x "$SH" ] || SH="${SHELL:-/bin/sh}"
 command -v tmux >/dev/null 2>&1 || exec "$SH" -l
 unset TMUX TMUX_PANE   # a Ghostty started from inside tmux must not nest
+# ai-os-session restore: AI_OS_START_FILE names a one-shot file with a command to run first (claude --resume).
+# It is deleted on read, so later tabs and splits of the same Ghostty window start a plain shell.
+start=""
+if [ -n "${AI_OS_START_FILE:-}" ] && [ -f "$AI_OS_START_FILE" ]; then
+  start="$(cat "$AI_OS_START_FILE")"; rm -f "$AI_OS_START_FILE"
+fi
+unset AI_OS_START_FILE
 n=1
 while [ "$n" -le 200 ]; do   # -d -s fails on a duplicate name, so parallel windows never share a session
-  if tmux new-session -d -s "t$n" -c "$PWD" -e AI_OS_GHOSTTY=1 2>/dev/null; then   # AI_OS_GHOSTTY: ghostty-tint.zsh
+  if [ -n "$start" ]; then set -- "$SH" -lc "$start; exec $SH -l"; else set --; fi
+  if tmux new-session -d -s "t$n" -c "$PWD" -e AI_OS_GHOSTTY=1 "$@" 2>/dev/null; then   # AI_OS_GHOSTTY: ghostty-tint.zsh
     # destroy-unattached only after attaching: set on a detached session, tmux ends it at once
     exec tmux attach-session -t "=t$n" \; set-option status off \; set-option destroy-unattached on
   fi

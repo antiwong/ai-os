@@ -1,0 +1,72 @@
+#!/bin/bash
+# Keep your terminals across a reboot or logout: which Ghostty windows were open, on which workspace, in which
+# folder, and the Claude session running in each. After login they come back on the same workspaces, with
+# `claude --resume <id>` where Claude was running, without taking the focus.
+#
+# Usage: ai-os-session [save | restore | watch | show]
+#   save     record now (skipped when no terminal is open, so a logout never overwrites a good record with nothing)
+#   watch    save every 2 minutes (autostart)
+#   restore  reopen the record (autostart, once per login); the record is kept as session.restored.json
+#   show     print the record
+#
+# Only terminals inside ai-os tmux sessions t1, t2, ... (scripts/ai-os-term-shell) are recorded; the Claude
+# session id comes from the pane option @claude_session (config/claude/hooks/term-title.sh).
+# A restored window starts its shell when its workspace is first shown (Ghostty creates the terminal on display).
+set -u
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/ai-os"
+REC="$STATE/session.json"
+mkdir -p "$STATE"
+
+save() {
+  local clients sess path cmd cid ppid ws args entries=()
+  clients="$(hyprctl clients -j 2>/dev/null)" || return 0
+  # a restored window whose workspace was not shown yet has no terminal (title still "Ghostty"): saving now
+  # would drop it from the record, so wait until every restored window is up
+  jq -e 'any(.[]; (.class | startswith("com.mitchellh.ghostty")) and .title == "Ghostty")' <<<"$clients" >/dev/null && return 0
+  while IFS=$'\t' read -r sess path ppid cmd cid; do
+    [[ $sess =~ ^t[0-9]+$ ]] || continue
+    # the Ghostty window showing this session has a title ending in " · tN" (tmux set-titles-string)
+    ws="$(jq -r --arg s " · $sess" '[.[] | select(.class | startswith("com.mitchellh.ghostty"))
+          | select(.title | endswith($s)) | .workspace.id][0] // empty' <<<"$clients")"
+    [ -n "$ws" ] && [ "$ws" -gt 0 ] 2>/dev/null || continue   # skip special workspaces (scratchpads)
+    args=""
+    if [ "$cmd" = claude ] && [ -n "$cid" ]; then
+      # the flags Claude was started with (e.g. --dangerously-skip-permissions), minus any earlier resume
+      args="$(pgrep -P "$ppid" -x claude | head -1 | xargs -r -I{} cat /proc/{}/cmdline 2>/dev/null | tr '\0' '\n' |
+              awk 'NR==1 || skip {skip=0; next} /^(--resume|-r|--session-id)$/ {skip=1; next}
+                   /^(--continue|-c)$/ || /^--resume=/ {next} {printf "%s ", $0}')"
+    else cid=""; fi
+    entries+=("$(jq -nc --arg ws "$ws" --arg path "$path" --arg cid "$cid" --arg args "$args" \
+      '{workspace: ($ws | tonumber), path: $path, claude: $cid, claude_args: $args}')")
+  done < <(tmux list-panes -a -f '#{&&:#{window_active},#{pane_active}}' \
+             -F $'#{session_name}\t#{pane_current_path}\t#{pane_pid}\t#{pane_current_command}\t#{@claude_session}' 2>/dev/null)
+  [ "${#entries[@]}" -gt 0 ] || return 0
+  printf '%s\n' "${entries[@]}" | jq -s 'sort_by(.workspace)' > "$REC.tmp" && mv "$REC.tmp" "$REC"
+}
+
+restore() {
+  [ -f "$REC" ] || return 0
+  local n=0 ws path cid args start
+  while IFS=$'\t' read -r ws path cid args; do
+    [ -d "$path" ] || path="$HOME"
+    n=$((n + 1))
+    start=""
+    if [ -n "$cid" ]; then
+      start="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/ai-os-start.XXXXXX")"
+      printf 'claude %s--resume %q\n' "$args" "$cid" > "$start"
+    fi
+    # silent: placed on its workspace without taking the focus
+    hyprctl dispatch exec "[workspace $ws silent] env AI_OS_START_FILE=$start ghostty --gtk-single-instance=false --working-directory=$(printf %q "$path")" >/dev/null
+    sleep 0.3
+  done < <(jq -r '.[] | [.workspace, .path, .claude, (.claude_args // "")] | @tsv' "$REC")
+  mv "$REC" "$STATE/session.restored.json"
+  echo "restored $n terminal(s)"
+}
+
+case "${1:-show}" in
+  save) save ;;
+  watch) while sleep 120; do save; done ;;
+  restore) restore ;;
+  show) cat "$REC" 2>/dev/null || echo "(no record)" ;;
+  *) echo "usage: ai-os-session [save|restore|watch|show]" >&2; exit 2 ;;
+esac
