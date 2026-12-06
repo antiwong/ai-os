@@ -44,6 +44,8 @@ hl.animation({ leaf = "global",     enabled = true, speed = 10,  bezier = "easeO
 hl.animation({ leaf = "windows",    enabled = true, speed = 4,   bezier = "easeOutQuint", style = "popin 85%" })
 hl.animation({ leaf = "fade",       enabled = true, speed = 3,   bezier = "quick" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 4,   bezier = "spring",       style = "slide" })
+-- bar menus, launcher and notifications pop in too
+hl.animation({ leaf = "layers",     enabled = true, speed = 3,   bezier = "easeOutQuint", style = "popin 90%" })
 -- the focused window's gradient border turns slowly: one full turn every 15 s (speed is in tenths of a second).
 -- On battery animations = { enabled = on_ac } above switches this off too.
 hl.animation({ leaf = "borderangle", enabled = true, speed = 150, bezier = "steady",       style = "loop" })

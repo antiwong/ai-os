@@ -1,7 +1,9 @@
 #!/bin/bash
 # ai-os theme switcher. Renders config/themes/templates with a palette into
 # ~/.config/ai-os/theme/, generates a wallpaper, and reloads the apps.
-# Usage: ai-os-theme [list | current | <theme>]   (no args: pick with fuzzel)
+# Usage: ai-os-theme [list | current | wall | <theme>]   (no args: pick with fuzzel)
+#   wall: next wallpaper for the current theme: aurora variants in the theme colours, then any images in
+#         ~/Pictures/Wallpapers. The choice is kept per theme.
 set -u
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 THEMES="$ROOT/config/themes"
@@ -14,6 +16,7 @@ list() { for d in "$THEMES"/*/; do basename "$d"; done | grep -v '^templates$'; 
 case "${1:-}" in
   list) list; exit ;;
   current) cat "$GEN/current" 2>/dev/null || echo "(none)"; exit ;;
+  wall) theme="$(cat "$GEN/current" 2>/dev/null)" || { echo "no theme applied yet" >&2; exit 1; }; wallnext=1 ;;
   "") theme="$(list | fuzzel --dmenu --prompt "  ")"; [ -n "$theme" ] || exit 0 ;;
   *) theme="$1" ;;
 esac
@@ -32,12 +35,15 @@ c[dim]="$(mixhex "${c[base]}" "${c[text]}" 45)"
 # Desktop chrome per theme: cursor, icon theme (Papirus + Catppuccin folder colour overlay) and UI font.
 # Installed by scripts/install-look.sh; any piece that is missing is skipped without a message.
 case "$theme" in
-  catppuccin-latte) cursor=catppuccin-latte-light-cursors; iconbase=Papirus-Light; folders=cat-latte-mauve ;;
-  gruvbox-dark)     cursor=catppuccin-mocha-dark-cursors;  iconbase=Papirus-Dark;  folders=cat-mocha-peach ;;
-  tokyo-night)      cursor=catppuccin-mocha-dark-cursors;  iconbase=Papirus-Dark;  folders=cat-mocha-blue ;;
-  *) if [ "${c[mode]}" = light ]; then cursor=catppuccin-latte-light-cursors; iconbase=Papirus-Light; folders=cat-latte-mauve
+  catppuccin-latte) cursor=catppuccin-latte-light-cursors; iconbase=Papirus-Light; folders=cat-latte-mauve; accent=purple ;;
+  gruvbox-dark)     cursor=catppuccin-mocha-dark-cursors;  iconbase=Papirus-Dark;  folders=cat-mocha-peach; accent=orange ;;
+  tokyo-night)      cursor=catppuccin-mocha-dark-cursors;  iconbase=Papirus-Dark;  folders=cat-mocha-blue;  accent=blue ;;
+  *) accent=purple
+     if [ "${c[mode]}" = light ]; then cursor=catppuccin-latte-light-cursors; iconbase=Papirus-Light; folders=cat-latte-mauve
      else cursor=catppuccin-mocha-dark-cursors; iconbase=Papirus-Dark; folders=cat-mocha-mauve; fi ;;
 esac
+# Qt apps: Kvantum theme (QT_STYLE_OVERRIDE=kvantum in hypr env)
+if [ "${c[mode]}" = light ]; then kvantum=catppuccin-latte-mauve; else kvantum=catppuccin-mocha-mauve; fi
 cursor_size=24
 icondir() { local d; for d in "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons; do
   [ -f "$d/$1/index.theme" ] && { printf '%s' "$d/$1"; return 0; }; done; return 1; }
@@ -96,9 +102,28 @@ echo "$theme" > "$GEN/current"
 echo "${c[mode]}" > "$GEN/mode"   # read by bbl's pretty.awk (bbl-niv repo)
 
 # Wallpaper: soft aurora generated from the palette (cached per theme; delete the file to regenerate).
-img="$WALL/$theme.jpg"
-[ -f "$img" ] || "$ROOT/scripts/ai-os-wallpaper" "$img" "${c[mode]}" "${c[base]}" "${c[mantle]}" "${c[crust]}" \
-  "${c[accent]}" "${c[accent2]}" "${c[red]}" "${c[peach]}" || echo "wallpaper generation failed" >&2
+# Variants <theme>-2..-5.jpg move the glows; `ai-os-theme wall` cycles through them and ~/Pictures/Wallpapers.
+WALL_VARIANTS=5
+aurora() { # aurora <variant>: print the path, generating it if missing
+  local f="$WALL/$theme.jpg"; [ "$1" -gt 1 ] && f="$WALL/$theme-$1.jpg"
+  [ -f "$f" ] || "$ROOT/scripts/ai-os-wallpaper" "$f" "${c[mode]}" "${c[base]}" "${c[mantle]}" "${c[crust]}" \
+    "${c[accent]}" "${c[accent2]}" "${c[red]}" "${c[peach]}" "$1" || echo "wallpaper generation failed" >&2
+  printf '%s' "$f"; }
+choice="$GEN/wallpaper-$theme"
+if [ "${wallnext:-0}" = 1 ]; then
+  walls=(); for i in $(seq 1 $WALL_VARIANTS); do walls+=("aurora:$i"); done
+  for f in "$HOME/Pictures/Wallpapers"/*.{jpg,jpeg,png,webp}; do [ -f "$f" ] && walls+=("$f"); done
+  cur="$(cat "$choice" 2>/dev/null || echo aurora:1)"; next="${walls[0]}"
+  for i in "${!walls[@]}"; do [ "${walls[$i]}" = "$cur" ] && next="${walls[$(( (i + 1) % ${#walls[@]} ))]}"; done
+  echo "$next" > "$choice"
+fi
+sel="$(cat "$choice" 2>/dev/null || echo aurora:1)"
+case "$sel" in aurora:*) img="$(aurora "${sel#aurora:}")" ;; *) img="$sel"; [ -f "$img" ] || img="$(aurora 1)" ;; esac
+if [ "${wallnext:-0}" = 1 ]; then
+  if pgrep -x hyprpaper >/dev/null; then hyprctl hyprpaper wallpaper ", $img, cover" >/dev/null 2>&1; fi
+  sed -i "s|^    path = .*|    path = $img|" "$GEN/hyprpaper.conf" 2>/dev/null
+  echo "wallpaper: $img"; exit 0
+fi
 cat > "$GEN/hyprpaper.conf" <<CONF
 splash = false
 wallpaper {
@@ -125,10 +150,24 @@ tmux source-file ~/.config/tmux/tmux.conf 2>/dev/null
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
   if [ "${c[mode]}" = light ]; then scheme=default; else scheme=prefer-dark; fi
   gsettings set org.gnome.desktop.interface color-scheme "$scheme" 2>/dev/null
+  gsettings set org.gnome.desktop.interface accent-color "$accent" 2>/dev/null
   # Only switch the GTK theme when it is installed (GNOME falls back badly otherwise).
+  gtkdir=""
   for d in "$HOME/.themes" "$HOME/.local/share/themes" /usr/share/themes; do
-    [ -d "$d/${c[gtk]}" ] && { gsettings set org.gnome.desktop.interface gtk-theme "${c[gtk]}" 2>/dev/null; break; }
+    [ -d "$d/${c[gtk]}" ] && { gtkdir="$d/${c[gtk]}"; gsettings set org.gnome.desktop.interface gtk-theme "${c[gtk]}" 2>/dev/null; break; }
   done
+  # GTK 4 / libadwaita apps ignore gtk-theme and read ~/.config/gtk-4.0/gtk.css. Link the theme's GTK 4 files there;
+  # files that are not ai-os links (another theme's installer) are moved aside once, to gtk-4.0/pre-ai-os/.
+  g4="$HOME/.config/gtk-4.0"; mkdir -p "$g4"
+  for f in gtk.css gtk-dark.css assets; do
+    if [ -e "$g4/$f" ] || [ -L "$g4/$f" ]; then
+      case "$(readlink "$g4/$f" 2>/dev/null)" in */themes/*/gtk-4.0/*) rm -f "$g4/$f" ;;
+        *) mkdir -p "$g4/pre-ai-os"; mv "$g4/$f" "$g4/pre-ai-os/" ;; esac
+    fi
+    [ -n "$gtkdir" ] && [ -e "$gtkdir/gtk-4.0/$f" ] && ln -s "$gtkdir/gtk-4.0/$f" "$g4/$f"
+  done
+  kvdir="$HOME/.config/Kvantum"
+  [ -d "$kvdir/$kvantum" ] && printf '[General]\ntheme=%s\n' "$kvantum" > "$kvdir/kvantum.kvconfig"
   command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme "${c[qt]}" >/dev/null 2>&1
   if [ -n "$cursor" ]; then
     gsettings set org.gnome.desktop.interface cursor-theme "$cursor" 2>/dev/null

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Desktop look: Catppuccin cursors, Papirus icons with Catppuccin folder colours, Inter UI font.
+# Desktop look: Catppuccin cursors, Papirus icons with Catppuccin folder colours, Inter UI font,
+# Catppuccin GTK themes (GTK 3 + 4) and Catppuccin Kvantum themes for Qt apps.
 # Idempotent; prints each step. Run as your user: only the package step uses sudo, and only when something is missing.
 #   scripts/install-look.sh          packages (sudo if needed) + user-level parts
 #   scripts/install-look.sh --user   user-level parts only (no sudo); lists missing packages
@@ -12,6 +13,8 @@
 #   needs sudo and is undone by every package upgrade. Instead this builds small overlay themes in
 #   ~/.local/share/icons (e.g. Papirus-Dark-cat-mocha-mauve) holding only the Catppuccin folder icons and inheriting
 #   the rest from Papirus. No sudo, survives upgrades, and each ai-os theme can use its own folder colour.
+# - GTK themes (catppuccin/gtk release zips) go to ~/.local/share/themes; Kvantum themes (catppuccin/Kvantum, pinned)
+#   to ~/.config/Kvantum. ai-os-theme picks them per theme. Every download is checked against a pinned sha256.
 set -euo pipefail
 [ "$EUID" -ne 0 ] || { echo "Run as your user, not root."; exit 1; }
 USER_ONLY=0; [ "${1:-}" = "--user" ] && USER_ONLY=1
@@ -29,15 +32,35 @@ OVERLAYS=(
   "Papirus-Dark-cat-mocha-peach|Papirus-Dark|cat-mocha-peach"     # gruvbox-dark
   "Papirus-Dark-cat-mocha-blue|Papirus-Dark|cat-mocha-blue"       # tokyo-night
 )
+# GTK themes: catppuccin/gtk (archived upstream; v1.0.3 is the final release). name|sha256 of the release zip
+GTK_VERSION=v1.0.3
+GTK_THEMES=(
+  "catppuccin-mocha-mauve-standard+default|cbacdac6161f98c315fb86740e21426ef6dda64f0ad69157cf28f3a1dda446fe"
+  "catppuccin-latte-mauve-standard+default|b19da9e3048dc9357a3e55f2592a4e006aaf5654ff228f846d7b21adf7c3273e"
+)
+THEMES_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/themes"
+# Kvantum (Qt) themes: catppuccin/Kvantum, pinned. name|sha256 .kvconfig|sha256 .svg
+KVANTUM_COMMIT=71105d224fef95dd023691303477ce3eea487457
+KVANTUM_THEMES=(
+  "catppuccin-mocha-mauve|6a7887331cd38c852c60dc0f62341456ccc45a1670d4c0c22b405790fbdebc5f|d9eabcdf2764d114faa5bb74fdaa0a3617184191741a7526d3ebfbd30606c3f8"
+  "catppuccin-latte-mauve|a88a6838942703995faa9d4638151e0eae71bd2a309f1035b06afd2b6687e5a6|b2e154d0c8e0490beb6b3d34101ca2cd0f74d4119eb2560e3afcfcc7c1b471f0"
+)
+KVANTUM_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/Kvantum"
 mkdir -p "$ICONS" "$CACHE"
+
+# fetch <url> <file> <sha256>: download and verify, or fail
+fetch() {
+  curl -fsSL -o "$2" "$1"
+  echo "$3  $2" | sha256sum -c --quiet - || { echo "    checksum mismatch for $1" >&2; return 1; }
+}
 
 # 1. Packages
 if command -v pacman >/dev/null; then
-  PKGS=(papirus-icon-theme inter-font unzip)
+  PKGS=(papirus-icon-theme inter-font unzip kvantum)
   missing=(); for p in "${PKGS[@]}"; do pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p"); done
   install=(sudo pacman -S --needed)
 else
-  PKGS=(papirus-icon-theme fonts-inter unzip)
+  PKGS=(papirus-icon-theme fonts-inter unzip qt5-style-kvantum qt6-style-kvantum)
   missing=(); for p in "${PKGS[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
   install=(sudo apt-get install -y)
 fi
@@ -112,5 +135,32 @@ for entry in "${OVERLAYS[@]}"; do
     done
   done
   [ -d /usr/share/icons/Papirus ] || echo "    note: Papirus is not installed yet; re-run after installing it to add its folder aliases"
+done
+# 4. GTK themes (user-level)
+for entry in "${GTK_THEMES[@]}"; do
+  IFS='|' read -r name sum <<<"$entry"
+  if [ -f "$THEMES_DIR/$name/.ai-os-$GTK_VERSION" ]; then echo "==> gtk $name: already in $THEMES_DIR"; continue; fi
+  command -v unzip >/dev/null || { echo "==> gtk $name: skipped, unzip is not installed"; continue; }
+  echo "==> gtk $name: downloading $GTK_VERSION into $THEMES_DIR"
+  tmp="$(mktemp -d)"
+  if fetch "https://github.com/catppuccin/gtk/releases/download/$GTK_VERSION/$name.zip" "$tmp/g.zip" "$sum"; then
+    mkdir "$tmp/x"; unzip -q "$tmp/g.zip" -d "$tmp/x"; mkdir -p "$THEMES_DIR"
+    for d in "$tmp/x/$name"*; do rm -rf "${THEMES_DIR:?}/${d##*/}"; mv "$d" "$THEMES_DIR/"; done
+    touch "$THEMES_DIR/$name/.ai-os-$GTK_VERSION"
+  fi
+  rm -rf "$tmp"
+done
+
+# 5. Kvantum themes for Qt apps (user-level)
+for entry in "${KVANTUM_THEMES[@]}"; do
+  IFS='|' read -r name kvsum svgsum <<<"$entry"
+  out="$KVANTUM_DIR/$name"
+  if [ -f "$out/.ai-os-${KVANTUM_COMMIT:0:7}" ]; then echo "==> kvantum $name: already in $KVANTUM_DIR"; continue; fi
+  echo "==> kvantum $name: downloading ${KVANTUM_COMMIT:0:7} into $KVANTUM_DIR"
+  tmp="$(mktemp -d)"; base="https://raw.githubusercontent.com/catppuccin/Kvantum/$KVANTUM_COMMIT/themes/$name/$name"
+  if fetch "$base.kvconfig" "$tmp/$name.kvconfig" "$kvsum" && fetch "$base.svg" "$tmp/$name.svg" "$svgsum"; then
+    rm -rf "${out:?}"; mkdir -p "$out"; mv "$tmp/$name.kvconfig" "$tmp/$name.svg" "$out/"; touch "$out/.ai-os-${KVANTUM_COMMIT:0:7}"
+  fi
+  rm -rf "$tmp"
 done
 echo "==> done. Apply with: ai-os-theme \$(ai-os-theme current)"

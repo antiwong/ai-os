@@ -22,6 +22,7 @@ hl.bind("F12",               hl.dsp.exec_cmd("ai-os-quickterm"))
 hl.bind(mod .. " + ESCAPE",    hl.dsp.exec_cmd("ai-os-menu"))
 
 hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd("ai-os-theme"))
+hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd("ai-os-theme wall"))
 
 -- Windows
 hl.bind(mod .. " + W",         hl.dsp.window.close())

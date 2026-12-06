@@ -1,11 +1,13 @@
 # Icon folders to search (mako does not follow icon theme inheritance, so parents are listed too)
 icon-path=@@iconpath@@
-background-color=#@@base@@ee
+background-color=#@@base@@dd
 text-color=#@@text@@
 border-color=#@@accent@@
+progress-color=over #@@surface1@@
 
 [urgency=low]
 border-color=#@@surface1@@
 
 [urgency=critical]
 border-color=#@@red@@
+border-size=3

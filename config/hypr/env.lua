@@ -15,6 +15,8 @@ hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 -- KDE platform theme so Dolphin/Qt apps follow the colour scheme set by ai-os-theme (plasma-integration)
 hl.env("QT_QPA_PLATFORMTHEME", "kde")
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
+-- Qt apps draw with Kvantum (Catppuccin theme chosen by ai-os-theme, installed by scripts/install-look.sh)
+hl.env("QT_STYLE_OVERRIDE", "kvantum")
 hl.env("GDK_BACKEND", "wayland,x11")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
 
