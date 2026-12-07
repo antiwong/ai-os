@@ -81,8 +81,8 @@ Verified in a real login session (plain Hyprland session from GDM) on both 4K sc
 errors, theme colours and wallpaper load, waybar renders with the theme CSS, the display
 watcher runs and reconnects, the sandbox image builds and runs. `scripts/03-verify.sh` reports the same checks.
 Monitor removal and return was tested by disabling and re-enabling an output; hyprlock locks, reaches the password
-prompt and unlocks by signal. Not yet verified: a physical cable unplug/replug, typing the password at the lock
-screen, a login through the uwsm-managed session.
+prompt and unlocks by signal and by password (2026-12-07). Not yet verified: a physical cable unplug/replug, a
+login through the uwsm-managed session.
 
 `scripts/06-manual-checks.sh` walks through these hands-on checks (lock screen, suspend/resume, config check, pull
 request), asks before each one and logs the results to `~/.local/state/ai-os/manual-checks.log`.
