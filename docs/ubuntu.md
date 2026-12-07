@@ -74,6 +74,9 @@ proprietary driver (nvidia-driver-580), two 4K monitors (DP-2, HDMI-A-1), ext4 r
   Catppuccin cursors and Catppuccin-coloured Papirus folder themes into `~/.local/share/icons` (no sudo).
   `ai-os-theme` picks the cursor, icon theme and folder colour per theme.
 - **Laptop-only pieces** (`ai-os-panel`, battery mode, trackpad gestures, brightness keys) do nothing here.
+- **Idle compositor CPU**: the looping gradient border (`animation = borderangle, ... loop` in `look.conf`) makes
+  Hyprland redraw every frame; on the laptop that was 13% vs 5% CPU idle. This machine always runs it (no battery mode),
+  and under nouveau that costs more. Not yet measured here: see `docs/power.md` for the check and the fix.
 
 ## Status
 

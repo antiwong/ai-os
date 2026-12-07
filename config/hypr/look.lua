@@ -49,8 +49,9 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 4,   bezier = "sprin
 -- bar menus, launcher and notifications pop in too
 hl.animation({ leaf = "layers",     enabled = true, speed = 3,   bezier = "easeOutQuint", style = "popin 90%" })
 -- the focused window's gradient border turns slowly: one full turn every 10 s (speed is in tenths of a second; Hyprland 0.57 caps it at 100).
--- On battery animations = { enabled = on_ac } above switches this off too.
-hl.animation({ leaf = "borderangle", enabled = true, speed = 100, bezier = "steady",       style = "loop" })
+-- The loop redraws every frame: measured 13% -> 5% Hyprland CPU idle when it is off (2026-12-08, docs/power.md).
+-- animations.enabled = false alone did NOT stop it on 0.57.2, so it is switched off on battery here explicitly.
+hl.animation({ leaf = "borderangle", enabled = on_ac, speed = 100, bezier = "steady",       style = "loop" })
 
 -- never dim a fullscreen window (a video left playing on one screen while you work on the other)
 hl.window_rule({ name = "no-dim-fullscreen", match = { fullscreen = true }, no_dim = true })
