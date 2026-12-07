@@ -27,6 +27,9 @@ case "${1:-}" in
   monitor-off)    if lua; then hyprctl eval "hl.monitor({ output = \"$(q "$2")\", disabled = true })" >/dev/null
                   else hyprctl keyword monitor "$2,disable" >/dev/null; fi ;;
   dpms)           case "${2:-}" in on) a=enable ;; off) a=disable ;; *) echo "dpms on|off" >&2; exit 1 ;; esac
+                  # "on" with every screen already on does nothing: the extra modeset right after resume makes an
+                  # NVIDIA HDMI link drop and return, and Hyprland 0.53 kills most clients on such a fast replug.
+                  [ "$2" = on ] && hyprctl monitors -j | jq -e 'all(.[]; .dpmsStatus)' >/dev/null 2>&1 && exit 0
                   if lua; then d "hl.dsp.dpms({ action = \"$a\" })"; else d dpms "$2"; fi ;;
   exit)           if lua; then d "hl.dsp.exit()"; else d exit; fi ;;
   *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;

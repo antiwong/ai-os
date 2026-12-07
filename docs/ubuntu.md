@@ -37,9 +37,16 @@ proprietary driver (nvidia-driver-580), two 4K monitors (DP-2, HDMI-A-1), ext4 r
   proprietary driver: support ended with the 470 series.
 - **Not packaged** (skipped): hyprsunset, satty (screenshots annotate with swappy), wiremix (volume click opens
   pavucontrol), bluetui (the Bluetooth pill opens blueman-manager), mise, lazydocker, walker. Install them from upstream if wanted.
-- **Suspend**: hypridle never suspends a machine without a battery. Manual suspend (system menu) has not been
-  tried on this machine yet. The menu hides **Suspend** while nouveau is loaded, because nouveau on older cards
-  can resume to a black screen.
+- **Suspend**: hypridle never suspends a machine without a battery. Manual suspend works on the GTX 1080
+  (nvidia 580): tested 2026-12-07 with the lock screen, windows and terminals intact after resume. The machine
+  woke by itself after 4 s in every test; the wake source is not found yet. The menu hides **Suspend** while
+  nouveau is loaded, because nouveau on older cards can resume to a black screen.
+- **Fast monitor replug kills clients** (Hyprland 0.53.3): an output that disappears and returns within about
+  100 ms makes Hyprland close most Wayland clients (terminals, lock screen, polkit agent, portal) with
+  `invalid object`. Reproduce: `hyprctl keyword monitor HDMI-A-1,disable; sleep 0.03; hyprctl reload`. A 3 s gap
+  is harmless. It happened on resume because `dpms on` with the screens already on made the HDMI link drop and
+  return; `ai-os-hypr dpms on` now does nothing when every screen is on. A monitor that bounces by itself can
+  still trigger it; `ai-os-session restore` brings the terminals back.
 - **Shared settings with GNOME**: `ai-os-theme` changes GTK colour scheme and theme only when run inside Hyprland,
   because gsettings are shared with the GNOME session.
 - **F12 quick terminal**: Ubuntu's Ghostty 1.3.1 has no `toggle-quick-terminal` D-Bus action, and its `global:`
@@ -70,7 +77,7 @@ errors, theme colours and wallpaper load, waybar renders with the theme CSS, the
 watcher runs and reconnects, the sandbox image builds and runs. `scripts/03-verify.sh` reports the same checks.
 Monitor removal and return was tested by disabling and re-enabling an output; hyprlock locks, reaches the password
 prompt and unlocks by signal. Not yet verified: a physical cable unplug/replug, typing the password at the lock
-screen, a login through the uwsm-managed session. Suspend/resume has not been tried.
+screen, a login through the uwsm-managed session.
 
 `scripts/06-manual-checks.sh` walks through these hands-on checks (lock screen, suspend/resume, config check, pull
 request), asks before each one and logs the results to `~/.local/state/ai-os/manual-checks.log`.

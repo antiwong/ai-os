@@ -33,7 +33,9 @@ hl.config({
     dwindle = { preserve_split = true },
     -- focus_on_activate off: an app asking for attention (Ghostty bell, a link opened elsewhere) never takes the focus;
     -- its workspace turns red in waybar (urgent) instead
-    misc = { force_default_wallpaper = 0, disable_hyprland_logo = true, focus_on_activate = false },
+    -- allow_session_lock_restore: a lock screen that died can be replaced by a new hyprlock (no dead-lock screen)
+    misc = { force_default_wallpaper = 0, disable_hyprland_logo = true, focus_on_activate = false,
+             allow_session_lock_restore = true },
 })
 
 hl.curve("easeOutQuint", { type = "bezier", points = { {0.23, 1}, {0.32, 1} } })
