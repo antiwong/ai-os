@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Start swayosd-server (volume/brightness OSD) at login so that it stays up.
+# Its LibInput backend is a system service ordered After=graphical.target. With auto-login the session can start
+# before that target (robows11: 22 s earlier), and swayosd-server, started that early, exited without a trace.
+# So: wait for graphical.target (at most 90 s), then run the server, restarting it if it dies within 30 s
+# (at most 5 times). Output goes to ~/.local/state/ai-os/swayosd.log.
+# Started from config/hypr/autostart.lua and autostart.conf.
+set -u
+log="${XDG_STATE_HOME:-$HOME/.local/state}/ai-os/swayosd.log"
+mkdir -p "${log%/*}"
+exec >>"$log" 2>&1
+echo "== $(date '+%F %T') ai-os-swayosd"
+pgrep -u "$UID" -x swayosd-server >/dev/null && { echo "already running"; exit 0; }
+
+for _ in $(seq 90); do systemctl is-active -q graphical.target && break; sleep 1; done
+systemctl is-active -q graphical.target || echo "graphical.target still not active after 90 s; starting anyway"
+
+for try in 1 2 3 4 5; do
+  t0=$(date +%s)
+  swayosd-server; rc=$?
+  ran=$(( $(date +%s) - t0 ))
+  echo "$(date '+%F %T') swayosd-server exited rc=$rc after ${ran}s (try $try)"
+  [ "$ran" -ge 30 ] && exit "$rc"   # a long run that ended (logout, killed by hand): do not restart
+  sleep 3
+done
+echo "gave up after 5 quick exits"
