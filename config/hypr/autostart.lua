@@ -14,6 +14,8 @@ hl.on("hyprland.start", function()
     -- volume/brightness OSD: waits for graphical.target and restarts on an early exit (ai-os-swayosd)
     hl.exec_cmd("ai-os-swayosd")
     hl.exec_cmd("nm-applet --indicator")
+    -- CachyOS update icon in the waybar tray (cachy-update). Its /etc/xdg/autostart entry only runs under KDE or uwsm.
+    hl.exec_cmd("sh -c 'command -v arch-update >/dev/null || exit 0; sleep 3; exec arch-update --tray'")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)
