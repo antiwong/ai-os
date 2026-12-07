@@ -8,7 +8,8 @@
 #   ai-os-display mode <monitor> <WxH@Hz>    e.g. mode HDMI-A-1 2560x1440@60
 #   ai-os-display reset           forget saved settings and re-detect (smart scale for external screens)
 #   ai-os-display hotplug|safety  register a new monitor / never leave every screen off (Lua config: called by
-#                                 Hyprland hooks in autostart.lua; hyprlang config: by `watch`)
+#                                 Hyprland hooks in autostart.lua; hyprlang config: by `watch`). hotplug also runs
+#                                 ai-os-display-diag in the background (log: ~/.local/state/ai-os/display-hotplug.log)
 #   ai-os-display watch           hyprlang config only, autostarted: runs hotplug/safety/lid on Hyprland events
 #   ai-os-display lid             called on lid open/close: closed + external screen = panel off (windows move to it)
 # Settings are saved by monitor description (so they survive a different port) in ~/.config/ai-os/monitors.json
@@ -122,8 +123,17 @@ set_scale() { # <monitor> <value>
 }
 set_mode() { # <monitor> <WxH@Hz>
   local d; d="$(find_mon "$1")"; [ -n "$d" ] || { echo "no such monitor: $1" >&2; return 1; }
-  cur | jq -r --arg n "$1" '.[]|select(.name==$n)|.availableModes[]' | grep -qx "${2}Hz" || [ "$2" = preferred ] || { echo "mode $2 not offered by $1" >&2; return 1; }
-  init_state; add_missing seed >/dev/null; save ".monitors[\"$d\"].mode = \"$2\""; apply; note "$1 mode $2"
+  local m="$2"
+  if [ "$m" != preferred ]; then
+    # WxH@60 picks the offered WxH mode within 0.5 Hz, nearest first (Hyprland lists e.g. 2560x1440@59.95Hz, @60.00Hz)
+    m="$(cur | jq -r --arg n "$1" --arg want "${2%Hz}" '
+      ($want|split("@")) as [$res, $hz] | ($hz // "" | tonumber? // null) as $r |
+      [.[]|select(.name==$n)|.availableModes[]|sub("Hz$";"")|split("@") as [$mr, $mh]
+        |select($mr==$res and $r != null and (($mh|tonumber) - $r | fabs) < 0.5)
+        |{m: ., d: (($mh|tonumber) - $r | fabs)}] | sort_by(.d) | first.m // empty')"
+    [ -n "$m" ] || { echo "mode $2 not offered by $1" >&2; return 1; }
+  fi
+  init_state; add_missing seed >/dev/null; save ".monitors[\"$d\"].mode = \"$m\""; apply; note "$1 mode $m"
 }
 set_layout() { case "$1" in extend-right|extend-left|mirror) ;; *) echo "layout: extend-right|extend-left|mirror" >&2; return 1 ;; esac
   init_state; add_missing seed >/dev/null; save ".layout = \"$1\""; apply; note "Layout: $1"; }
@@ -169,8 +179,10 @@ case "${1:-menu}" in
   scales) valid_scales "${2:-0}" "${3:-0}" ;;                 # debug: valid scales for a resolution
   suggest) smart_scale "${2:-0}" "${3:-0}" "${4:-0}" ;;       # debug: suggested scale for w h physical-width-mm
   generate) init_state; add_missing seed >/dev/null; generate "${2:-lua}" ;;
-  hotplug) init_state; sleep 1; if add_missing smart | grep -q registered; then apply; fi; safety_check; lid_sync ;;
+  # diag: background evidence log for new external screens (ai-os-yvw); 9>&- so it does not hold the lock
+  hotplug) "$(dirname "$(readlink -f "$0")")/ai-os-display-diag" 9>&- >/dev/null 2>&1 &
+           init_state; sleep 1; if add_missing smart | grep -q registered; then apply; fi; safety_check; lid_sync ;;
   safety) sleep 1; safety_check; lid_sync ;;
   lid) lid_sync ;;
-  *) sed -n '2,16p' "$0"; exit 1 ;;
+  *) sed -n '2,17p' "$0"; exit 1 ;;
 esac

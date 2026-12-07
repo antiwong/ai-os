@@ -61,8 +61,9 @@ else
   sudo apt-get update
   sudo apt-get install -y "${PKGS[@]}"
   # Ubuntu's waybar and mako packages enable user units on graphical-session.target, which uwsm
-  # reaches. Hyprland autostart.conf already execs both, so mask the units to avoid a second bar.
-  systemctl --user mask waybar.service mako.service
+  # reaches; so do hyprpaper and hypridle. Hyprland autostart.conf already execs all four (hypridle via ai-os-idle,
+  # with the per-machine config), so mask the units to avoid a second bar, wallpaper daemon and idle daemon.
+  systemctl --user mask waybar.service mako.service hyprpaper.service hypridle.service
 fi
 
 # No btrfs root means no snapper: ai-os-update takes a timeshift (rsync) snapshot of the system instead.

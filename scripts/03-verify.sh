@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Read-only check of what is installed, which sessions the login manager offers, and (inside Hyprland)
 # whether the session pieces are running. Prints ok / MISSING / optional lines; changes nothing.
+# ai-os-* helpers live in ~/.local/bin, which an ssh shell may not have on PATH
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH" ;; esac
 for c in Hyprland uwsm waybar fuzzel mako swayosd-server hyprlock hypridle hyprpaper grim slurp cliphist jq socat fish \
          ghostty tmux nvim wl-copy notify-send playerctl powerprofilesctl podman dolt bd; do
   if command -v "$c" >/dev/null; then printf 'ok       %s\n' "$c"; else printf 'MISSING  %s\n' "$c"; fi

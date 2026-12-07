@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Post-login check of the running Hyprland session: session type (uwsm-managed or plain), PATH, autostart
+# processes running exactly once, config errors, monitors and their scale. Prints ok / MISSING / DUP / info
+# lines; changes nothing. Exit 1 on any MISSING or DUP.
+# Works from a terminal in the session or over ssh (finds the newest Hyprland instance itself).
+set -u
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+  HYPRLAND_INSTANCE_SIGNATURE="$(ls -t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -1)"; export HYPRLAND_INSTANCE_SIGNATURE
+fi
+bad=0
+ok()      { printf 'ok       %s\n' "$*"; }
+missing() { printf 'MISSING  %s\n' "$*"; bad=1; }
+dup()     { printf 'DUP      %s\n' "$*"; bad=1; }
+info()    { printf 'info     %s\n' "$*"; }
+
+hl_pid="$(pgrep -u "$UID" -x Hyprland | head -1)"
+if [ -z "$hl_pid" ] || ! hyprctl version >/dev/null 2>&1; then missing "running Hyprland (none found for $USER)"; exit 1; fi
+ok "Hyprland $(hyprctl version -j 2>/dev/null | jq -r '.tag // .version // "?"') (pid $hl_pid)"
+
+echo "--- session"
+# uwsm runs the compositor in the systemd user unit wayland-wm@<id>.service; the plain session (start-hyprland)
+# runs it in the login scope. (`uwsm check is-active` also counts an active graphical-session.target, so it is
+# not used: some plain sessions reach that target too.)
+cg="$(cat "/proc/$hl_pid/cgroup" 2>/dev/null)"
+if [[ $cg == */wayland-wm@* ]]; then uwsm=1; ok "session: uwsm-managed (${cg##*/})"
+else uwsm=0; ok "session: plain (${cg##*/}), not uwsm-managed"; fi
+provider="$(hyprctl systeminfo 2>/dev/null | sed -n 's/^configProvider: *//p')"
+[ "$provider" = lua ] || provider=hyprlang
+info "config: $provider"
+
+# Environment of a process Hyprland started after reading its env lines (waybar), i.e. what binds and autostart see
+child="$(pgrep -u "$UID" -x waybar | head -1)"
+penv() { tr '\0' '\n' < "/proc/$1/environ" 2>/dev/null | sed -n "s/^$2=//p"; }
+if [ -n "$child" ]; then
+  case ":$(penv "$child" PATH):" in
+    *":$HOME/.local/bin:"*) ok "PATH of Hyprland children has ~/.local/bin" ;;
+    *) missing "PATH of Hyprland children lacks ~/.local/bin (config/hypr/env.conf)" ;;
+  esac
+  qt="$(penv "$child" QT_QPA_PLATFORMTHEME)"
+  if [ "$uwsm" = 1 ]; then
+    if [ -n "$qt" ]; then ok "uwsm env file applied (QT_QPA_PLATFORMTHEME=$qt)"
+    else missing "uwsm env file not applied: QT_QPA_PLATFORMTHEME unset (~/.config/uwsm/env-hyprland linked?)"; fi
+  else info "QT_QPA_PLATFORMTHEME=${qt:-unset} (plain session skips config/uwsm/env-hyprland)"; fi
+else info "PATH not checked: no waybar process to read it from"; fi
+sysd_path="$(systemctl --user show-environment 2>/dev/null | sed -n 's/^PATH=//p')"
+case ":$sysd_path:" in
+  *":$HOME/.local/bin:"*) ok "PATH of systemd user units has ~/.local/bin" ;;
+  *) if [ "$uwsm" = 1 ]; then missing "PATH of systemd user units lacks ~/.local/bin (uwsm env-hyprland)"
+     else info "PATH of systemd user units lacks ~/.local/bin (plain session: units get no session env)"; fi ;;
+esac
+
+echo "--- autostart (each exactly once)"
+count() { # count <label> <n>
+  if [ "$2" -eq 1 ]; then ok "$1"; elif [ "$2" -eq 0 ]; then missing "$1 not running"; else dup "$1 running $2 times"; fi
+}
+for p in waybar mako hyprpaper hypridle swayosd-server nm-applet; do
+  count "$p" "$(pgrep -u "$UID" -x "$p" | wc -l)"
+done
+# bash scripts: count the script process itself, not its `sh -c` launcher or its own forked subshells
+script_count() { # script_count <name> <arg>
+  local p a n=0 pids=()
+  for p in $(pgrep -u "$UID" -f "$1 $2"); do
+    mapfile -d '' -t a < "/proc/$p/cmdline" 2>/dev/null || continue
+    [ "${#a[@]}" -ge 3 ] && [ "${a[1]##*/}" = "$1" ] && [ "${a[2]}" = "$2" ] && pids+=("$p")
+  done
+  for p in "${pids[@]}"; do
+    [[ " ${pids[*]} " == *" $(ps -o ppid= -p "$p" | tr -d ' ') "* ]] || n=$((n+1))
+  done
+  echo "$n"
+}
+# the Lua config handles hotplug with monitor.added hooks instead of a watcher (config/hypr/autostart.lua)
+if [ "$provider" = hyprlang ]; then count "ai-os-display watch" "$(script_count ai-os-display watch)"
+else info "ai-os-display watch not expected (Lua config uses monitor hooks)"; fi
+count "ai-os-session watch" "$(script_count ai-os-session watch)"
+if [ "$uwsm" = 1 ]; then
+  for u in hyprpaper.service hypridle.service waybar.service mako.service; do
+    if systemctl --user -q is-active "$u" 2>/dev/null; then dup "$u is active beside the autostart copy"; fi
+  done
+fi
+
+echo "--- config and monitors"
+errs="$(hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d')"
+if [ -z "$errs" ]; then ok "hyprctl configerrors: none"; else missing "hyprctl configerrors:"; printf '         %s\n' "${errs//$'\n'/$'\n'         }"; fi
+mons="$(hyprctl monitors all -j 2>/dev/null | jq -r '.[] | "\(.name) \(.width)x\(.height)@\(.refreshRate|floor) scale \(.scale) at \(.x),\(.y)\(if .disabled then " (disabled)" else "" end)"')"
+if [ -n "$mons" ]; then while IFS= read -r m; do ok "monitor $m"; done <<<"$mons"; else missing "no monitors listed by hyprctl"; fi
+
+exit "$bad"

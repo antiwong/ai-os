@@ -18,3 +18,9 @@ fi
 _s="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
 [ -S "$_s" ] && export DOCKER_HOST="unix://$_s"
 unset _s
+
+# ai-os-* commands live in ~/.local/bin. GDM hands uwsm its own login environment, so uwsm does not source
+# ~/.profile and PATH would lack it for everything uwsm and systemd start (XDG autostart, D-Bus activated apps).
+# AI_OS_PATH_SET tells config/hypr/env.conf not to prepend it a second time.
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+export AI_OS_PATH_SET=1

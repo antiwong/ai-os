@@ -1,0 +1,51 @@
+#!/bin/bash
+# Evidence for a newly plugged external screen (ai-os-yvw: dock monitor stays blank). Appends a block per monitor
+# to ~/.local/state/ai-os/display-hotplug.log: Hyprland's view (mode, availableModes, DPMS), the DRM connectors,
+# the recent kernel DP/MST/USB-C lines, and the state again ~5 s later. Read-only; never changes a monitor.
+#   ai-os-display-diag           log external monitors not logged since they appeared (run in the background
+#                                by `ai-os-display hotplug`)
+#   ai-os-display-diag <name>    log this monitor now, e.g. ai-os-display-diag DP-9 (or eDP-1 to try it out)
+set -u
+LOG="$HOME/.local/state/ai-os/display-hotplug.log"; SEEN="${XDG_RUNTIME_DIR:-/tmp}/ai-os-display-diag.seen"
+mkdir -p "${LOG%/*}" || exit 0
+[ -f "$LOG" ] && [ "$(stat -c %s "$LOG" 2>/dev/null || echo 0)" -gt 524288 ] && { tail -n 2000 "$LOG" > "$LOG.tmp"; mv "$LOG.tmp" "$LOG"; }
+exec >>"$LOG" 2>&1 </dev/null
+exec 8>"${XDG_RUNTIME_DIR:-/tmp}/ai-os-display-diag.lock"; flock -w 30 8 || exit 0   # one at a time: hotplug bursts
+
+cur() { hyprctl monitors all -j 2>/dev/null; }
+# external outputs as "name<TAB>description"; virtual outputs are not screens
+externals() { cur | jq -r '.[]|select(.name|test("^(eDP|LVDS|DSI|HEADLESS|Virtual|FALLBACK)")|not)|[.name,.description]|@tsv'; }
+show() { # <name> <title>
+  echo "-- $2"
+  cur | jq -r --arg n "$1" '.[]|select(.name==$n)|
+    "name \(.name)  desc \(.description)\nmake \(.make)  model \(.model)  serial \(.serial)",
+    "mode \(.width)x\(.height)@\(.refreshRate)  scale \(.scale)  pos \(.x),\(.y)  disabled \(.disabled)  dpms \(.dpmsStatus)  format \(.currentFormat // "?")",
+    "availableModes \(.availableModes|join(" "))"' | grep . || echo "$1: not listed by hyprctl monitors all"
+}
+log() { # <name>
+  local n="$1" c
+  echo "=== $(date '+%F %T') $n ($(hyprctl version -j 2>/dev/null | jq -r '"Hyprland " + .tag' 2>/dev/null))"
+  show "$n" "hyprctl at hotplug"
+  echo "-- DRM connectors (connected / enabled / first modes)"
+  for c in /sys/class/drm/card*-*; do
+    [ "$(cat "$c/status" 2>/dev/null)" = connected ] || continue
+    echo "${c##*/} $(cat "$c/enabled" 2>/dev/null) $(head -n 4 "$c/modes" 2>/dev/null | tr '\n' ' ')"
+  done
+  echo "-- kernel (last 2 min, DP/MST/USB-C)"
+  journalctl -k -b --since '-2min' --no-pager -q 2>&1 | grep -v 'UFW ' \
+    | grep -iE 'DM_MST|mst|lane|link (train|rate)|DP-[0-9]|dp_|hpd|ucsi|typec|altmode|thunderbolt|usb4|journal|permission' \
+    | cut -c1-220 | tail -n 30 | grep . || echo "(no matching kernel lines)"
+  sleep 5
+  show "$n" "hyprctl after 5 s" | grep -v '^availableModes'
+  cur | jq -r --arg n "$n" '.[]|select(.name==$n)|if .disabled then "verdict: DISABLED"
+    elif .width == 0 then "verdict: no current mode" else "verdict: enabled at \(.width)x\(.height)@\(.refreshRate|floor)" end'
+  echo
+}
+
+if [ -n "${1:-}" ]; then log "$1"; exit 0; fi
+now="$(externals)"
+while IFS=$'\t' read -r n d; do
+  [ -n "$n" ] && ! grep -qxF "$n"$'\t'"$d" "$SEEN" 2>/dev/null && log "$n"
+done <<<"$now"
+printf '%s\n' "$now" > "$SEEN"   # unplugged screens drop out, so a replug is logged again
+exit 0
