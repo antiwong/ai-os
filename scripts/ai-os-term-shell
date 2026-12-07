@@ -15,7 +15,8 @@ fi
 unset AI_OS_START_FILE
 n=1
 while [ "$n" -le 200 ]; do   # -d -s fails on a duplicate name, so parallel windows never share a session
-  if [ -n "$start" ]; then set -- "$SH" -lc "$start; exec $SH -l"; else set --; fi
+  # -i: an interactive shell reads ~/.zshrc, so the command gets the same PATH as one typed by hand (nvm, npx)
+  if [ -n "$start" ]; then set -- "$SH" -lic "$start; exec $SH -l"; else set --; fi
   if tmux new-session -d -s "t$n" -c "$PWD" -e AI_OS_GHOSTTY=1 "$@" 2>/dev/null; then   # AI_OS_GHOSTTY: ghostty-tint.zsh
     # destroy-unattached only after attaching: set on a detached session, tmux ends it at once.
     # detach-on-destroy on (tmux.conf sets it off): when the shell exits, the tab closes; with off, the tab would
