@@ -38,9 +38,14 @@ proprietary driver (nvidia-driver-580), two 4K monitors (DP-2, HDMI-A-1), ext4 r
 - **Not packaged** (skipped): hyprsunset, satty (screenshots annotate with swappy), wiremix (volume click opens
   pavucontrol), bluetui (the Bluetooth pill opens blueman-manager), mise, lazydocker, walker. Install them from upstream if wanted.
 - **Suspend**: hypridle never suspends a machine without a battery. Manual suspend works on the GTX 1080
-  (nvidia 580): tested 2026-12-07 with the lock screen, windows and terminals intact after resume. The machine
-  woke by itself after 4 s in every test; the wake source is not found yet. The menu hides **Suspend** while
-  nouveau is loaded, because nouveau on older cards can resume to a black screen.
+  (nvidia 580): tested 2026-12-07 with the lock screen, windows and terminals intact after resume. The menu
+  hides **Suspend** while nouveau is loaded, because nouveau on older cards can resume to a black screen.
+- **Instant wake** (Gigabyte B550M DS3H AC): the machine woke 4 s after every suspend. The source is the ACPI
+  device `GPP0` (PCI bridge `0000:00:01.1`, the NVMe slot), a known fault of B550 boards. With its wake flag off
+  the machine sleeps until a key press or the RTC alarm. The fix is local to this machine, not installed by
+  ai-os: `/etc/udev/rules.d/90-ai-os-gpp0-wake.rules` with
+  `ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:00:01.1", ATTR{power/wakeup}="disabled"`.
+  Check: `grep GPP0 /proc/acpi/wakeup` shows `disabled`. The keyboard still wakes the machine; the mouse does not.
 - **Fast monitor replug kills clients** (Hyprland 0.53.3): an output that disappears and returns within about
   100 ms makes Hyprland close most Wayland clients (terminals, lock screen, polkit agent, portal) with
   `invalid object`. Reproduce: `hyprctl keyword monitor HDMI-A-1,disable; sleep 0.03; hyprctl reload`. A 3 s gap
