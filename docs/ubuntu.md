@@ -51,6 +51,13 @@ proprietary driver (nvidia-driver-580), two 4K monitors (DP-2, HDMI-A-1), ext4 r
   `IosevkaTermNerdFontMono-*.ttf` files from the nerd-fonts `IosevkaTerm` release into `~/.local/share/fonts` and run
   `fc-cache -f`. When the font is missing, fontconfig substitutes DejaVu Sans Mono without a warning;
   `ghostty +show-face --cp=65` shows the face in use.
+- **Boot and login screens**: `scripts/install-boot-look.sh [mocha|latte]` (sudo) puts Catppuccin on the GRUB menu
+  and the boot splash (Plymouth; it adds `splash` to the kernel command line), and sets the GDM login screen to dark
+  with the purple accent, the Catppuccin cursor, Papirus icons and Inter. It takes effect at the next boot and does
+  not follow `ai-os-theme`. `scripts/install-boot-look.sh --remove` puts the stock screens back; the script header
+  lists each file it writes. If the boot splash misbehaves, press `e` on the GRUB entry and delete `splash` for one boot.
+- **GNOME session**: `ai-os-theme` (run inside Hyprland) also sets the GNOME wallpaper and returns GNOME Shell to its
+  stock theme, which follows the colour scheme and accent. GTK theme, icons, cursor and font are shared already.
 - **Cursor, icons, UI font**: `scripts/install-look.sh` installs Papirus and Inter (sudo, only if missing), then the
   Catppuccin cursors and Catppuccin-coloured Papirus folder themes into `~/.local/share/icons` (no sudo).
   `ai-os-theme` picks the cursor, icon theme and folder colour per theme.

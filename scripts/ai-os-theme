@@ -109,6 +109,10 @@ aurora() { # aurora <variant>: print the path, generating it if missing
   [ -f "$f" ] || "$ROOT/scripts/ai-os-wallpaper" "$f" "${c[mode]}" "${c[base]}" "${c[mantle]}" "${c[crust]}" \
     "${c[accent]}" "${c[accent2]}" "${c[red]}" "${c[peach]}" "$1" || echo "wallpaper generation failed" >&2
   printf '%s' "$f"; }
+# The GNOME session shows the same wallpaper (shared gsettings, so only set from inside Hyprland, like the rest below).
+gnome_wall() { [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || return 0
+  gsettings set org.gnome.desktop.background picture-uri "file://$1" 2>/dev/null
+  gsettings set org.gnome.desktop.background picture-uri-dark "file://$1" 2>/dev/null; }
 choice="$GEN/wallpaper-$theme"
 if [ "${wallnext:-0}" = 1 ]; then
   walls=(); for i in $(seq 1 $WALL_VARIANTS); do walls+=("aurora:$i"); done
@@ -122,6 +126,7 @@ case "$sel" in aurora:*) img="$(aurora "${sel#aurora:}")" ;; *) img="$sel"; [ -f
 if [ "${wallnext:-0}" = 1 ]; then
   if pgrep -x hyprpaper >/dev/null; then hyprctl hyprpaper wallpaper ", $img, cover" >/dev/null 2>&1; fi
   sed -i "s|^    path = .*|    path = $img|" "$GEN/hyprpaper.conf" 2>/dev/null
+  gnome_wall "$img"
   echo "wallpaper: $img"; exit 0
 fi
 cat > "$GEN/hyprpaper.conf" <<CONF
@@ -176,6 +181,10 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
   fi
   [ -n "$icons" ] && gsettings set org.gnome.desktop.interface icon-theme "$icons" 2>/dev/null
   fc-list -q 'Inter' 2>/dev/null && gsettings set org.gnome.desktop.interface font-name 'Inter 11' 2>/dev/null
+  # GNOME session: same wallpaper, and the stock shell theme (top bar, menus), which follows the colour scheme and
+  # accent set above. A shell theme left by another installer (user-theme extension) would not match.
+  gnome_wall "$img"
+  gsettings set org.gnome.shell.extensions.user-theme name '' 2>/dev/null
 fi
 hyprctl reload >/dev/null 2>&1
 notify-send "Theme" "${c[name]}" 2>/dev/null
