@@ -1,6 +1,6 @@
 #!/bin/sh
 # Omarchy-style system menu on fuzzel. Bound to SUPER+ESCAPE.
-pick() { printf '%s\n' "$@" | fuzzel --dmenu --prompt "  "; }
+pick() { printf '%s\n' "$@" | ai-os-dmenu; }
 
 # nouveau (older NVIDIA cards on the open driver) can resume from suspend to a black screen: no Suspend entry there.
 suspend="Suspend"; [ -d /sys/module/nouveau ] && suspend=""

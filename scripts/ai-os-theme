@@ -17,7 +17,7 @@ case "${1:-}" in
   list) list; exit ;;
   current) cat "$GEN/current" 2>/dev/null || echo "(none)"; exit ;;
   wall) theme="$(cat "$GEN/current" 2>/dev/null)" || { echo "no theme applied yet" >&2; exit 1; }; wallnext=1 ;;
-  "") theme="$(list | fuzzel --dmenu --prompt "  ")"; [ -n "$theme" ] || exit 0 ;;
+  "") theme="$(list | ai-os-dmenu)"; [ -n "$theme" ] || exit 0 ;;
   *) theme="$1" ;;
 esac
 [ -f "$THEMES/$theme/colors.env" ] || { echo "unknown theme: $theme" >&2; list >&2; exit 1; }

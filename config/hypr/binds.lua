@@ -77,7 +77,7 @@ hl.bind(mod .. " + CTRL + N",  hl.dsp.exec_cmd("ai-os-dnd toggle"))
 -- Displays: layout, scale, resolution for external monitors
 hl.bind(mod .. " + SHIFT + M", hl.dsp.exec_cmd("ai-os-display"))
 -- Clipboard history picker (cliphist)
-hl.bind(mod .. " + CTRL + V",  hl.dsp.exec_cmd("sh -c 'cliphist list | fuzzel --dmenu | cliphist decode | wl-copy'"))
+hl.bind(mod .. " + CTRL + V",  hl.dsp.exec_cmd("sh -c 'cliphist list | ai-os-dmenu --with-nth=2 | cliphist decode | wl-copy'"))
 
 -- Lock
 hl.bind(mod .. " + L",         hl.dsp.exec_cmd("loginctl lock-session"))

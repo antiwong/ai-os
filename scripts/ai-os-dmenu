@@ -1,0 +1,5 @@
+#!/bin/sh
+# fuzzel --dmenu on the focused screen (without --output it can open on a screen you are not looking at).
+# Usage: ... | ai-os-dmenu [extra fuzzel args]
+out="$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.monitor // empty')"
+exec fuzzel --dmenu --prompt "  " ${out:+--output "$out"} "$@"
