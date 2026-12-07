@@ -58,7 +58,9 @@ if [ "$arch" = 1 ]; then
   paru -Syu || { echo "paru failed: nothing else was run. See docs/updates.md to roll back." >&2; exit 1; }
 else
   hdr "apt (full-upgrade)"
-  sudo apt-get full-upgrade || { echo "apt failed: nothing else was run." >&2; exit 1; }
+  # wait up to 5 minutes for another apt/dpkg run (e.g. unattended-upgrades) instead of failing on its lock
+  aptopt=(-o DPkg::Lock::Timeout=300); [ "$yes" = 1 ] && aptopt+=(-y)
+  sudo apt-get "${aptopt[@]}" full-upgrade || { echo "apt failed: nothing else was run." >&2; exit 1; }
 fi
 
 if command -v flatpak >/dev/null; then hdr "Flatpak"; flatpak update -y; fi

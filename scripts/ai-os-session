@@ -11,41 +11,56 @@
 #
 # Only terminals inside ai-os tmux sessions t1, t2, ... (scripts/ai-os-term-shell) are recorded; the Claude
 # session id comes from the pane option @claude_session (config/claude/hooks/term-title.sh).
+# Tabs and splits are recorded too (on the workspace where they were last in front); each comes back as its own window.
 # A restored window starts its shell when its workspace is first shown (Ghostty creates the terminal on display).
 set -u
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/ai-os"
 REC="$STATE/session.json"
+DONE="$STATE/session.restored.json"   # the record of the last restore
 mkdir -p "$STATE"
 
 save() {
-  local clients sess path cmd cid ppid ws args entries=()
+  local clients sess path cmd cid ppid cpid ws args pending old prev entries=()
   clients="$(hyprctl clients -j 2>/dev/null)" || return 0
-  # a restored window whose workspace was not shown yet has no terminal (title still "Ghostty"): saving now
-  # would drop it from the record, so wait until every restored window is up
-  jq -e 'any(.[]; (.class | startswith("com.mitchellh.ghostty")) and .title == "Ghostty")' <<<"$clients" >/dev/null && return 0
+  # a restored window whose workspace was not shown yet has no terminal (title still "Ghostty"): it is not in
+  # tmux, so its entry is carried over from the restored record (see the end of this function)
+  pending="$(jq -c '[.[] | select((.class | startswith("com.mitchellh.ghostty")) and .title == "Ghostty") | .workspace.id]' <<<"$clients")"
+  old="$(cat "$DONE" 2>/dev/null)"; [ -n "$old" ] || old='[]'
+  prev="$(cat "$REC" 2>/dev/null)"; [ -n "$prev" ] || prev='[]'
   while IFS=$'\t' read -r sess path ppid cmd cid; do
     [[ $sess =~ ^t[0-9]+$ ]] || continue
     # the Ghostty window showing this session has a title ending in " · tN" (tmux set-titles-string)
     ws="$(jq -r --arg s " · $sess" '[.[] | select(.class | startswith("com.mitchellh.ghostty"))
           | select(.title | endswith($s)) | .workspace.id][0] // empty' <<<"$clients")"
+    # a tab or split that is not the one in front has no window title: keep the workspace it was last seen on
+    [ -n "$ws" ] || ws="$(jq -r --arg s "$sess" '[.[] | select(.session == $s) | .workspace][0] // empty' <<<"$prev")"
     [ -n "$ws" ] && [ "$ws" -gt 0 ] 2>/dev/null || continue   # skip special workspaces (scratchpads)
     args=""
-    if [ "$cmd" = claude ] && [ -n "$cid" ]; then
+    # Claude is running here: tmux names it as the pane's command, or (restored terminal: Claude runs under
+    # `zsh -lc`, which tmux reports as zsh) it is a child of the pane's shell
+    cpid="$(pgrep -P "$ppid" -x claude | head -1)"
+    if [ -n "$cid" ] && { [ "$cmd" = claude ] || [ -n "$cpid" ]; }; then
       # the flags Claude was started with (e.g. --dangerously-skip-permissions), minus any earlier resume
-      args="$(pgrep -P "$ppid" -x claude | head -1 | xargs -r -I{} cat /proc/{}/cmdline 2>/dev/null | tr '\0' '\n' |
+      args="$([ -n "$cpid" ] && tr '\0' '\n' < "/proc/$cpid/cmdline" 2>/dev/null |
               awk 'NR==1 || skip {skip=0; next} /^(--resume|-r|--session-id)$/ {skip=1; next}
                    /^(--continue|-c)$/ || /^--resume=/ {next} {printf "%s ", $0}')"
     else cid=""; fi
-    entries+=("$(jq -nc --arg ws "$ws" --arg path "$path" --arg cid "$cid" --arg args "$args" \
-      '{workspace: ($ws | tonumber), path: $path, claude: $cid, claude_args: $args}')")
+    entries+=("$(jq -nc --arg ws "$ws" --arg path "$path" --arg cid "$cid" --arg args "$args" --arg sess "$sess" \
+      '{workspace: ($ws | tonumber), path: $path, claude: $cid, claude_args: $args, session: $sess}')")
   done < <(tmux list-panes -a -f '#{&&:#{window_active},#{pane_active}}' \
              -F $'#{session_name}\t#{pane_current_path}\t#{pane_pid}\t#{pane_current_command}\t#{@claude_session}' 2>/dev/null)
-  [ "${#entries[@]}" -gt 0 ] || return 0
-  printf '%s\n' "${entries[@]}" | jq -s 'sort_by(.workspace)' > "$REC.tmp" && mv "$REC.tmp" "$REC"
+  # live terminals, plus one restored entry per window that has not started yet (same workspace, not live)
+  printf '%s\n' "${entries[@]}" | jq -s --argjson pending "$pending" --argjson old "$old" '
+      . as $live | reduce $pending[] as $w ({out: $live, old: ($old | map(del(.session)))};
+        ([.old[] | select(.workspace == $w) | select(. as $o | $live | map(del(.session)) | index($o) | not)][0]) as $e
+        | if $e then .out += [$e] | del(.old[.old | index($e)]) else . end)
+      | .out | sort_by(.workspace)' > "$REC.tmp" || return 0
+  # nothing open: keep the last record, so a logout never overwrites a good record with nothing
+  if jq -e 'length > 0' "$REC.tmp" >/dev/null; then mv "$REC.tmp" "$REC"; else rm -f "$REC.tmp"; fi
 }
 
 restore() {
-  [ -f "$REC" ] || return 0
+  [ -f "$REC" ] || { rm -f "$DONE"; return 0; }   # nothing restored at this login: the old record is stale
   local n=0 ws path cid args start
   while IFS=$'\t' read -r ws path cid args; do
     [ -d "$path" ] || path="$HOME"
@@ -59,7 +74,7 @@ restore() {
     hyprctl dispatch exec "[workspace $ws silent] env AI_OS_START_FILE=$start ghostty --gtk-single-instance=false --working-directory=$(printf %q "$path")" >/dev/null
     sleep 0.3
   done < <(jq -r '.[] | [.workspace, .path, .claude, (.claude_args // "")] | @tsv' "$REC")
-  mv "$REC" "$STATE/session.restored.json"
+  mv "$REC" "$DONE"
   echo "restored $n terminal(s)"
 }
 
