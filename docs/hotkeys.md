@@ -92,6 +92,8 @@ work from the keyboard's media keys, with an on-screen display (swayosd).
 | `prefix + c` | New window (same directory) |
 | `ALT + h/j/k/l` | Move between panes (no prefix) |
 | `ALT + 1..4` | Jump to window 1-4 (no prefix) |
+| `CTRL + SHIFT + UP / DOWN` | Jump to the previous / next shell prompt in the scrollback (no prefix; `q` leaves) |
+| mouse | Select: copy to the clipboard. Right click: paste. `ALT` + right click: tmux pane menu. `SHIFT` + mouse: Ghostty's own selection and links |
 | `prefix + z` | Zoom/unzoom pane |
 | `prefix + r` | Reload tmux config |
 | `prefix + A` | Main pane + 2 agent panes layout |

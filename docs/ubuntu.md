@@ -47,6 +47,10 @@ proprietary driver (nvidia-driver-580), two 4K monitors (DP-2, HDMI-A-1), ext4 r
   first and otherwise toggles a floating Ghostty on the special workspace `quickterm` at the top of the screen.
 - **Pane tints in zsh**: `config/zsh/ghostty-tint.zsh` (sourced from `~/.zshrc`) gives each new Ghostty pane a random
   colour tint; `tint <name>` (red, peach, yellow, green, teal, blue, mauve, pink) sets one to group work by colour.
+- **Terminal font**: Ghostty uses IosevkaTerm Nerd Font Mono. Ubuntu has no package: copy the
+  `IosevkaTermNerdFontMono-*.ttf` files from the nerd-fonts `IosevkaTerm` release into `~/.local/share/fonts` and run
+  `fc-cache -f`. When the font is missing, fontconfig substitutes DejaVu Sans Mono without a warning;
+  `ghostty +show-face --cp=65` shows the face in use.
 - **Cursor, icons, UI font**: `scripts/install-look.sh` installs Papirus and Inter (sudo, only if missing), then the
   Catppuccin cursors and Catppuccin-coloured Papirus folder themes into `~/.local/share/icons` (no sudo).
   `ai-os-theme` picks the cursor, icon theme and folder colour per theme.

@@ -20,7 +20,7 @@ if command -v pacman >/dev/null; then
     # system controls
     brightnessctl playerctl pamixer wiremix bluetui network-manager-applet
     # theming, fonts, viewers
-    nwg-look ttf-jetbrains-mono-nerd imv
+    nwg-look ttf-jetbrains-mono-nerd ttf-iosevkaterm-nerd imv
     # desktop look: icons and UI font (cursors and folder colours: scripts/install-look.sh)
     papirus-icon-theme inter-font unzip wlsunset
     # used by ai-os-* scripts
@@ -29,7 +29,8 @@ if command -v pacman >/dev/null; then
 else
   # Ubuntu 26.04 names. Not packaged there: hyprsunset, satty (swappy is used instead), wiremix, bluetui (blueman is
   # used instead),
-  # mise, lazydocker, a Nerd Font (install JetBrainsMono Nerd Font into ~/.local/share/fonts).
+  # mise, lazydocker, the Nerd Fonts (install JetBrainsMono and IosevkaTerm Nerd Font, from the nerd-fonts GitHub
+  # releases, into ~/.local/share/fonts; Ghostty uses IosevkaTerm Nerd Font Mono).
   PKGS=(
     hyprland uwsm hyprland-qtutils
     xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent

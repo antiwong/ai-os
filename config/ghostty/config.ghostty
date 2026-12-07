@@ -1,58 +1,11 @@
-# This is the configuration file for Ghostty.
-#
-# This template file has been automatically created at the following
-# path since Ghostty couldn't find any existing config files on your system:
-#
-#   ~/.config/ghostty/config.ghostty
-#
-# The template does not set any default options, since Ghostty ships
-# with sensible defaults for all options.
-# Note that you should not paste the output of `ghostty +show-config
-# --default` into your config: some default options actually conflict with each other
-# when explicitly set in a configuration file. Instead, only set the
-# options you actually need.
-#
-# Run `ghostty +show-config --default --docs` to view a list of
-# all available config options and their default values.
-#
-# Additionally, each config option is also explained in detail
-# on Ghostty's website, at https://ghostty.org/docs/config.
-#
-# Ghostty can reload the configuration while running by using the menu
-# options or the bound key (default: Command + Shift + comma on macOS and
-# Control + Shift + comma on other platforms). Not all config options can be
-# reloaded while running; some only apply to new windows and others may require
-# a full restart to take effect.
-
-# Config syntax crash course
-# ==========================
-# # The config file consists of simple key-value pairs,
-# # separated by equals signs.
-# font-family = Iosevka
-# window-padding-x = 2
-#
-# # Spacing around the equals sign does not matter.
-# # All of these are identical:
-# key=value
-# key= value
-# key =value
-# key = value
-#
-# # Any line beginning with a # is a comment. It's not possible to put
-# # a comment after a config option, since it would be interpreted as a
-# # part of the value. For example, this will have a value of "#123abc":
-# background = #123abc
-#
-# # Empty values are used to reset config keys to default.
-# key =
-#
-# # Some config options have unique syntaxes for their value,
-# # which is explained in the docs for that config option.
-# # Just for example:
-# resize-overlay-duration = 4s 200ms
+# Ghostty config (ai-os). Linked to ~/.config/ghostty/config.ghostty by scripts/05-link-dotfiles.sh.
+# Options: ghostty +show-config --default --docs. Reload: Ctrl+Shift+, (some options need a new window).
+# Every surface runs zsh inside tmux (see "command" below), so the working directory, prompt jumps and the
+# ssh TERM come from config/zsh/ghostty-tint.zsh and config/tmux/tmux.conf, not from Ghostty's shell integration.
 
 # --- Look ---
 theme = Catppuccin Mocha
+# must be installed: fontconfig silently substitutes DejaVu Sans Mono for a missing family (scripts/01-install-hyprland.sh)
 font-family = IosevkaTerm Nerd Font Mono
 font-size = 11
 window-padding-x = 12
@@ -72,7 +25,7 @@ window-titlebar-foreground = #cdd6f4
 gtk-tabs-location = top
 # always show tabs, even with one, so each Claude session's title is visible
 window-show-tab-bar = always
-# working folder under the window title
+# working folder under the window title (zsh reports it: ghostty-tint.zsh)
 window-subtitle = working-directory
 gtk-wide-tabs = true
 gtk-custom-css = ~/.config/ghostty/frame.css
@@ -91,7 +44,8 @@ foreground = #cdd6f4
 adjust-cell-height = 5%
 font-thicken = false
 
-# ssh: send TERM=xterm-256color so hosts without the xterm-ghostty terminfo (the buses) get working keys
+# ssh: send TERM=xterm-256color so hosts without the xterm-ghostty terminfo (the buses) get working keys.
+# This covers a plain shell only; inside tmux, ghostty-tint.zsh wraps ssh for the same reason.
 shell-integration-features = ssh-env
 
 # start zsh in Ghostty (login shell stays fish), each surface in its own tmux session (scripts/ai-os-term-shell) so
@@ -101,7 +55,8 @@ command = shell:[ -x "$HOME/.local/bin/ai-os-term-shell" ] && exec "$HOME/.local
 # --- AI sessions ---
 # when Claude rings the bell (needs input / done): highlight the taskbar, 🔔 in the tab title, border on that split
 bell-features = attention,title,border
-# more scrollback for long agent output (default 10 MB)
+# more scrollback for long agent output (default 10 MB). Plain shell only: inside tmux the scrollback is
+# tmux's (history-limit in tmux.conf).
 scrollback-limit = 50000000
 
 # --- Quick terminal: F12 from anywhere drops a terminal from the top ---
@@ -147,14 +102,12 @@ keybind = ctrl+alt+shift+h=resize_split:left,40
 keybind = ctrl+alt+shift+j=resize_split:down,40
 keybind = ctrl+alt+shift+k=resize_split:up,40
 keybind = ctrl+alt+shift+l=resize_split:right,40
-# tabs, prompts, font size
+# tabs, font size (Ctrl+Shift+Up/Down, jump to prompt, is bound in tmux.conf)
 keybind = alt+one=goto_tab:1
 keybind = alt+two=goto_tab:2
 keybind = alt+three=goto_tab:3
 keybind = alt+four=goto_tab:4
 keybind = alt+five=goto_tab:5
-keybind = ctrl+shift+up=jump_to_prompt:-1
-keybind = ctrl+shift+down=jump_to_prompt:1
 keybind = ctrl+equal=increase_font_size:1
 keybind = ctrl+minus=decrease_font_size:1
 keybind = ctrl+zero=reset_font_size

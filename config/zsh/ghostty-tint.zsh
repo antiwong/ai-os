@@ -5,8 +5,21 @@
 #   tint <name>     red peach yellow green teal blue mauve pink   (e.g. tint green for one project)
 #   tint off        plain background
 #   tint list       show the names
+# Also reports the working directory to Ghostty and wraps ssh when inside that tmux session (below).
 # Sourced from ~/.zshrc. Fish has its own (subtler, per-tty) version: config/fish/conf.d/ghostty_pane_tint.fish.
 [[ -o interactive && ( $TERM == xterm-ghostty || ( -n $TMUX && $AI_OS_GHOSTTY == 1 ) ) ]] || return 0
+
+# Inside the tmux session, Ghostty's own shell integration is not loaded. Do its two jobs that matter here:
+if [[ -n $TMUX ]]; then
+  # 1. Tell Ghostty the working directory (OSC 7, through tmux passthrough), for the window subtitle and so a new
+  #    tab or split starts in the same folder. Written to the tty: p10k's instant prompt holds stdout.
+  __ai_os_report_cwd() { printf '\ePtmux;\e\e]7;kitty-shell-cwd://%s%s\a\e\\' "$HOST" "$PWD" > $TTY }
+  autoload -Uz add-zsh-hook
+  add-zsh-hook chpwd __ai_os_report_cwd
+  __ai_os_report_cwd
+  # 2. ssh with a TERM every host knows (the buses have no tmux-256color or xterm-ghostty terminfo).
+  ssh() { TERM=xterm-256color command ssh "$@" }
+fi
 
 typeset -gA __ai_os_tints=(
   red f38ba8 peach fab387 yellow f9e2af green a6e3a1
