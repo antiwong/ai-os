@@ -95,6 +95,7 @@ work from the keyboard's media keys, with an on-screen display (swayosd).
 | `CTRL + SHIFT + UP / DOWN` | Jump to the previous / next shell prompt in the scrollback (no prefix; `q` leaves) |
 | mouse | Select: copy to the clipboard. Right click: paste. `ALT` + right click: tmux pane menu. `SHIFT` + mouse: Ghostty's own selection and links |
 | `prefix + z` | Zoom/unzoom pane |
+| `prefix + g` / `t` / `s` | Popup: lazygit / scratch shell / session picker |
 | `prefix + r` | Reload tmux config |
 | `prefix + A` | Main pane + 2 agent panes layout |
 | `prefix + L` | Cycle layouts |
