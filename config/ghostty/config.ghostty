@@ -6,13 +6,13 @@
 # --- Look ---
 theme = Catppuccin Mocha
 # must be installed: fontconfig silently substitutes DejaVu Sans Mono for a missing family (scripts/01-install-hyprland.sh)
-font-family = IosevkaTerm Nerd Font Mono
-font-size = 11
-window-padding-x = 12
-window-padding-y = 10
+font-family = JetBrainsMono Nerd Font
+font-size = 13
+window-padding-x = 16
+window-padding-y = 14
 # slightly see-through; Hyprland blurs what is behind (decoration:blur), so text stays readable.
 # -cells: tmux pane tints (ghostty-tint.zsh) are cell colours, so they need it to be see-through too.
-background-opacity = 0.92
+background-opacity = 0.93
 background-opacity-cells = true
 background-blur = false
 cursor-style = bar
@@ -20,7 +20,7 @@ cursor-style-blink = false
 
 # --- Frames ---
 window-theme = dark
-window-titlebar-background = #11111b
+window-titlebar-background = #181825
 window-titlebar-foreground = #cdd6f4
 gtk-tabs-location = top
 # always show tabs, even with one, so each Claude session's title is visible
@@ -31,24 +31,24 @@ gtk-wide-tabs = true
 gtk-custom-css = ~/.config/ghostty/frame.css
 split-divider-color = #cba6f7
 # unfocused splits fade a little towards the background, so the active split inside one window is clear
-unfocused-split-opacity = 0.85
+unfocused-split-opacity = 0.94
 unfocused-split-fill = #11111b
 window-padding-color = extend
-selection-background = #45475a
+selection-background = #454064
 selection-foreground = #cdd6f4
 
 # --- Force dark pane colors ---
-background = #11111b
+background = #181825
 foreground = #cdd6f4
 
-adjust-cell-height = 5%
+adjust-cell-height = 10%
 font-thicken = false
 
 # ssh: send TERM=xterm-256color so hosts without the xterm-ghostty terminfo (the buses) get working keys.
 # This covers a plain shell only; inside tmux, ghostty-tint.zsh wraps ssh for the same reason.
 shell-integration-features = ssh-env
 
-# start zsh in Ghostty (login shell stays fish), each surface in its own tmux session (scripts/ai-os-term-shell) so
+# start zsh in Ghostty (login shell is zsh), each surface in its own tmux session (scripts/ai-os-term-shell) so
 # agents can read and type into it (ai-os-term ls | peek | send). Plain zsh where the script is not linked yet.
 command = shell:[ -x "$HOME/.local/bin/ai-os-term-shell" ] && exec "$HOME/.local/bin/ai-os-term-shell"; exec /usr/bin/zsh
 
@@ -111,3 +111,12 @@ keybind = alt+five=goto_tab:5
 keybind = ctrl+equal=increase_font_size:1
 keybind = ctrl+minus=decrease_font_size:1
 keybind = ctrl+zero=reset_font_size
+
+# Native selection even when tmux captures the mouse.
+mouse-shift-capture = false
+keybind = ctrl+shift+c=copy_to_clipboard
+keybind = ctrl+shift+v=paste_from_clipboard
+
+# Lavender caret matching the selected tab and shell prompt.
+cursor-color = #cba6f7
+cursor-text = #181825

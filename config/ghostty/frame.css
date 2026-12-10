@@ -1,40 +1,34 @@
-/* Catppuccin Mocha frame styling for Ghostty (GTK/libadwaita) */
-
-/* Tab bar: darker strip behind the tabs */
-tabbar tabbox,
-tabbar .box {
-  background-color: #11111b;
+/* Midnight lavender: quiet chrome, rounded tabs, a clear active accent. */
+window.background { background-color: #11111b; }
+headerbar {
+  background: #11111b;
+  color: #bac2de;
+  box-shadow: none;
+  border-bottom: 1px solid alpha(#cba6f7, 0.12);
+  min-height: 34px;
 }
-
-/* Individual tabs: rounded pills */
+headerbar .title { font-weight: 600; }
+headerbar .subtitle { color: #9399b2; font-size: 11px; }
+tabbar tabbox { background: #11111b; padding: 5px 8px; }
 tabbar tab {
-  margin: 4px 3px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background-color: #181825;
-  color: #7f849c;
-  transition: background-color 150ms ease, color 150ms ease;
+  margin: 3px 4px;
+  padding: 4px 12px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: #181825;
+  color: #9399b2;
+  transition: background-color 160ms ease, color 160ms ease;
 }
-
-tabbar tab:hover {
-  background-color: #313244;
-  color: #cdd6f4;
-}
-
-/* Selected tab: mauve accent so it is obvious which one is active */
+tabbar tab:hover { background: #262638; color: #cdd6f4; }
 tabbar tab:selected {
-  background-color: #313244;
-  color: #cba6f7;
-  box-shadow: inset 0 -2px #cba6f7;
+  background: linear-gradient(to bottom, #343047, #292638);
+  border-color: alpha(#cba6f7, 0.28);
+  color: #e4d3ff;
+  box-shadow: inset 0 -2px alpha(#cba6f7, 0.85);
 }
-
-/* Close button on tabs */
-tabbar tab button {
-  border-radius: 8px;
-}
-
-/* Split dividers a bit thicker for distinct panes */
+tabbar tab button { border-radius: 7px; }
 paned > separator {
-  min-width: 3px;
-  min-height: 3px;
+  min-width: 2px;
+  min-height: 2px;
+  background: alpha(#cba6f7, 0.25);
 }
