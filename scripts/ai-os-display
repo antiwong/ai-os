@@ -6,6 +6,7 @@
 #   ai-os-display laptop-only | external-only                this session only (a reload or replug restores)
 #   ai-os-display scale <monitor> <value>    e.g. scale HDMI-A-1 1.5   (only valid fractional scales are accepted)
 #   ai-os-display mode <monitor> <WxH@Hz>    e.g. mode HDMI-A-1 2560x1440@60
+#   ai-os-display rotate <monitor> <0|90|180|270>   remembered, e.g. rotate DP-3 90 for portrait
 #   ai-os-display reset           forget saved settings and re-detect (smart scale for external screens)
 #   ai-os-display hotplug|safety  register a new monitor / never leave every screen off (Lua config: called by
 #                                 Hyprland hooks in autostart.lua; hyprlang config: by `watch`). hotplug also runs
@@ -78,8 +79,9 @@ generate() { # lua|conf
     (if ($d|test("^(eDP|DP|HDMI|DVI|VGA|LVDS|DSI)-?[A-Za-z0-9-]*$")) then $d else "desc:" + $d end) as $out |
     (if $v.internal then "0x0" elif $l == "extend-left" then "auto-left" else "auto-right" end) as $pos |
     (($v.internal|not) and $l == "mirror" and $lap != "") as $mir |
-    if $fmt == "conf" then "monitor = \($out), \($v.mode), \($pos), \($v.scale)\(if $mir then ", mirror, \($lap)" else "" end)"
-    else "hl.monitor({ output = \"\($out)\", mode = \"\($v.mode)\", position = \"\($pos)\", scale = \($v.scale)\(if $mir then ", mirror = \"\($lap)\"" else "" end) })" end' "$STATE"
+    (($v.transform // 0) | tonumber? // 0) as $t |
+    if $fmt == "conf" then "monitor = \($out), \($v.mode), \($pos), \($v.scale)\(if $mir then ", mirror, \($lap)" else "" end)\(if $t != 0 then ", transform, \($t)" else "" end)"
+    else "hl.monitor({ output = \"\($out)\", mode = \"\($v.mode)\", position = \"\($pos)\", scale = \($v.scale)\(if $mir then ", mirror = \"\($lap)\"" else "" end)\(if $t != 0 then ", transform = \($t)" else "" end) })" end' "$STATE"
 }
 lid_closed() { grep -qs closed /proc/acpi/button/lid/*/state; }
 # lid_sync: lid closed and another screen is on -> disable the laptop panel (Hyprland moves its windows over);
@@ -135,6 +137,11 @@ set_mode() { # <monitor> <WxH@Hz>
   fi
   init_state; add_missing seed >/dev/null; save ".monitors[\"$d\"].mode = \"$m\""; apply; note "$1 mode $m"
 }
+set_rotate() { # <monitor> <0|90|180|270>
+  local d t; d="$(find_mon "$1")"; [ -n "$d" ] || { echo "no such monitor: $1 (try: ai-os-display status)" >&2; return 1; }
+  case "${2:-}" in 0) t=0 ;; 90) t=1 ;; 180) t=2 ;; 270) t=3 ;; *) echo "rotate: 0|90|180|270" >&2; return 1 ;; esac
+  init_state; add_missing seed >/dev/null; save ".monitors[\"$d\"].transform = $t"; apply; note "$1 rotated $2 degrees"
+}
 set_layout() { case "$1" in extend-right|extend-left|mirror) ;; *) echo "layout: extend-right|extend-left|mirror" >&2; return 1 ;; esac
   init_state; add_missing seed >/dev/null; save ".layout = \"$1\""; apply; note "Layout: $1"; }
 
@@ -175,6 +182,7 @@ case "${1:-menu}" in
   laptop-only|external-only) session_only "$1" ;;
   scale) set_scale "${2:-}" "${3:-}" ;;
   mode) set_mode "${2:-}" "${3:-}" ;;
+  rotate) set_rotate "${2:-}" "${3:-}" ;;
   reset) rm -f "$STATE"; init_state; add_missing smart; apply ;;
   scales) valid_scales "${2:-0}" "${3:-0}" ;;                 # debug: valid scales for a resolution
   suggest) smart_scale "${2:-0}" "${3:-0}" "${4:-0}" ;;       # debug: suggested scale for w h physical-width-mm
