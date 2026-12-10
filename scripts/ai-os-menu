@@ -16,7 +16,7 @@ case "$(pick "Theme" "Displays" "Screenshot" "Update" "Lock" "Logout" $suspend "
       Window)              exec ai-os-shot window ;;
     esac ;;
   Update)   exec ghostty -e sh -c 'ai-os-update; printf "\nPress Enter to close."; read _' ;;
-  Lock)     exec hyprlock ;;
+  Lock)     exec ai-os-lock ;;
   Logout)   exec sh -c 'uwsm stop || ai-os-hypr exit' ;;
   Suspend)  exec systemctl suspend ;;
   Reboot)   [ "$(pick "No" "Yes, reboot")" = "Yes, reboot" ] && exec systemctl reboot ;;

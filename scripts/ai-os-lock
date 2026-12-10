@@ -1,0 +1,43 @@
+#!/bin/bash
+# Lock the screen with hyprlock, and start it again if it dies before an unlock.
+#   ai-os-lock        lock (does nothing if a lock is already running); hypridle's lock_cmd and the menu use this
+# Why: Hyprland 0.53.3 drops most Wayland clients, hyprlock included, when a monitor disappears and returns within
+# ~100 ms (a Dell S2721QS waking from DPMS does this by itself). The session stays locked with no lock client, so the
+# screen shows Hyprland's "lockscreen died" page and the only way out was a TTY or a reboot. With
+# misc:allow_session_lock_restore = true (look.conf / look.lua) a new hyprlock takes the lock over; this loop starts it.
+# hyprlock prints "Unlocked, exiting!" on a real unlock (password, fingerprint, SIGUSR1, grace): only then do we stop.
+# Each run is logged to ~/.local/state/ai-os/lock.log.
+set -u
+LOG="$HOME/.local/state/ai-os/lock.log"; mkdir -p "${LOG%/*}"
+[ -f "$LOG" ] && [ "$(stat -c %s "$LOG" 2>/dev/null || echo 0)" -gt 262144 ] && { tail -n 1000 "$LOG" > "$LOG.tmp"; mv "$LOG.tmp" "$LOG"; }
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/ai-os-lock.lock"
+flock -n 9 || exit 0                       # another ai-os-lock is already holding the lock screen
+pidof hyprlock >/dev/null && exit 0        # a hyprlock started some other way is running: leave it alone
+
+fails=0
+while :; do
+  out="${XDG_RUNTIME_DIR:-/tmp}/ai-os-lock.out"; start=$(date +%s)
+  echo "=== $(date '+%F %T') hyprlock start (attempt $((fails + 1)))" >> "$LOG"
+  hyprlock 9>&- > "$out" 2>&1 & pid=$!
+  # A protocol error (seen: "wl_display#1: error 0: invalid object 26" during a monitor bounce) cuts hyprlock off from
+  # the compositor, but hyprlock does not exit: it spins at 100% CPU forever and this loop never restarts it.
+  # libwayland writes that line to stderr unbuffered, so watch for it and kill the orphan.
+  while kill -0 "$pid" 2>/dev/null; do
+    if grep -qE 'wl_display#[0-9]+: error' "$out"; then
+      echo "--- Wayland protocol error, hyprlock lost the compositor but kept running: killing it" >> "$LOG"
+      kill "$pid" 2>/dev/null; sleep 1; kill -9 "$pid" 2>/dev/null; break
+    fi
+    sleep 2
+  done
+  wait "$pid"; rc=$?
+  tail -n 15 "$out" >> "$LOG"
+  if grep -q "Unlocked, exiting" "$out"; then echo "--- unlocked (rc $rc)" >> "$LOG"; rm -f "$out"; exit 0; fi
+  echo "--- hyprlock ended without an unlock (rc $rc): starting it again" >> "$LOG"
+  notify-send -u critical "Lock screen" "hyprlock died (rc $rc); restarted it" 2>/dev/null &
+  [ $(( $(date +%s) - start )) -gt 60 ] && fails=0     # it ran a while: count a fresh failure streak
+  fails=$((fails + 1))
+  if [ "$fails" -ge 10 ]; then                         # it cannot start at all (config error, no compositor)
+    echo "--- giving up after $fails quick failures; unlock from a TTY: see docs/ubuntu.md" >> "$LOG"; exit 1
+  fi
+  sleep 1
+done

@@ -51,7 +51,55 @@ proprietary driver (nvidia-driver-580), two 4K monitors (DP-2, HDMI-A-1), ext4 r
   `invalid object`. Reproduce: `hyprctl keyword monitor HDMI-A-1,disable; sleep 0.03; hyprctl reload`. A 3 s gap
   is harmless. It happened on resume because `dpms on` with the screens already on made the HDMI link drop and
   return; `ai-os-hypr dpms on` now does nothing when every screen is on. A monitor that bounces by itself can
-  still trigger it; `ai-os-session restore` brings the terminals back.
+  still trigger it; `ai-os-session restore` brings the terminals back. When the screen is locked it also kills
+  hyprlock: see [Lock screen died](#lock-screen-died-all-ubuntu-machines) below.
+
+## Lock screen died (all Ubuntu machines)
+
+**Symptom**: after the machine sat locked with the screens off (overnight), waking it shows Hyprland's red
+"lockscreen died" page instead of the password prompt, or a frozen black screen. Keys do nothing; Ctrl+Alt+Del drops
+to the GDM greeter and the Hyprland session (every window) is lost.
+
+**Cause** (moovitaws08, 2026-12-10 09:34:48): a monitor woke from DPMS off by disconnecting and reconnecting within a
+few milliseconds (the Dell S2721QS does this by itself after long sleep). Hyprland 0.53.3 then drops most Wayland clients
+with `invalid object` (the fast-replug bug above): polkit agent, portal, Chrome, Obsidian, Ghostty, and hyprlock. The
+session stays locked in the compositor with no lock client, and nothing started hyprlock again: hypridle's
+`lock_cmd` was a bare `hyprlock`. The journal shows it as a burst of lines at the same second:
+
+```
+gdm-wayland-session[...]: error in client communication (pid ...)
+hyprpolkitagent[...]: wl_display#1: error 0: invalid object 28
+```
+
+**Fix** (in the repo, applies to every machine after `scripts/05-link-dotfiles.sh` links `ai-os-lock` into `~/.local/bin`):
+`hypridle.conf` `lock_cmd` and the menu's **Lock** now run `scripts/ai-os-lock`, which starts hyprlock again until
+hyprlock reports a real unlock (`Unlocked, exiting!`). `misc:allow_session_lock_restore = true` (`look.conf`,
+`look.lua`) lets the new hyprlock take over the existing lock. It gives up after 10 quick failures in a row (e.g. a
+broken hyprlock config). Each run is logged to `~/.local/state/ai-os/lock.log`. Tested 2026-12-10: `kill -9` of a
+running hyprlock, a new one was up within 1 s, and the unlock worked. Windows still die from the Hyprland bug itself;
+`ai-os-session restore` brings the terminals back.
+
+Second failure mode, seen 2026-12-10 11:51: hyprlock itself got `wl_display#1: error 0: invalid object 26` while
+starting during a monitor bounce. It lost the compositor connection but **did not exit**: it spun at 100% CPU for
+2 h, so the restart loop, which waits for an exit, never ran and the screen showed "lockscreen app died". `ai-os-lock`
+now watches hyprlock's output while it runs, and on a `wl_display#N: error` line it kills hyprlock so the loop starts
+a new one. Manual fix for the same state: `pkill hyprlock` from a TTY or ssh (the loop restarts it).
+
+**Recovery if it still happens** (the fix not linked yet, or hyprlock cannot start): do not press Ctrl+Alt+Del.
+Press Ctrl+Alt+F3, log in, and run
+
+```
+hyprctl --instance 0 dispatch exec ai-os-lock   # new lock screen, then Ctrl+Alt+F2 (or F1) and type the password
+# or, to unlock straight away:
+pkill -USR1 hyprlock
+```
+
+Check afterwards: `grep -E '^(===|---)' ~/.local/state/ai-os/lock.log | tail` shows each restart.
+
+**Unrelated noise in the same log**: Ubuntu's `hypridle.service` is enabled for every user (`systemctl --global`),
+so it also starts in the GDM greeter, finds no config and core-dumps five times (`Could not find config in HOME...`,
+crash files `/var/crash/_usr_bin_hypridle.6057*.crash`). It does no harm. To stop it:
+`sudo systemctl --global disable hypridle.service` (ai-os starts its own hypridle via `ai-os-idle`).
 - **Shared settings with GNOME**: `ai-os-theme` changes GTK colour scheme and theme only when run inside Hyprland,
   because gsettings are shared with the GNOME session.
 - **F12 quick terminal**: Ubuntu's Ghostty 1.3.1 has no `toggle-quick-terminal` D-Bus action, and its `global:`
